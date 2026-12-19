@@ -1,6 +1,21 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+    <script>
+        // Trava de sessão admin (mesma checagem do painel): sem admin logado,
+        // a planilha não carrega nem busca dados — volta para o login do app.
+        (function () {
+            var autorizado = false;
+            try {
+                var adm = JSON.parse(window.localStorage.getItem('js_admin_auth_v1') || 'null');
+                autorizado = !!(adm && adm.isAdmin === true);
+            } catch (e) { autorizado = false; }
+            if (!autorizado) {
+                window.location.replace('index.html#/login');
+                throw new Error('Acesso restrito: sessão admin necessária.');
+            }
+        })();
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Planilha Oficial de Membros JS Brasil 2026 - Google Planilhas</title>
