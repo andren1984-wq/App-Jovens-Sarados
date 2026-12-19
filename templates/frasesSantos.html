@@ -240,21 +240,13 @@
 							<i class="icon ion-share" style="color: {{estilo.borda}};"></i> Compartilhar:
 						</span>
 						<div class="share-icon-group" style="display: flex; gap: 10px;">
-							<!-- Compartilhar no Instagram -->
-							<button type="button" 
-									class="share-icon-btn share-btn-instagram" 
-									ng-click="shareFraseInstagram(feed)" 
-									title="Compartilhar no Instagram" 
-									style="background: linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045); color: #FFFFFF; border: none; width: 38px; height: 38px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(225, 48, 108, 0.35); font-size: 19px; cursor: pointer;">
-								<i class="icon ion-social-instagram"></i>
-							</button>
-							<!-- Compartilhar no WhatsApp -->
-							<button type="button" 
-									class="share-icon-btn share-btn-whatsapp" 
-									ng-click="shareFraseWhatsApp(feed)" 
-									title="Compartilhar no WhatsApp" 
-									style="background: linear-gradient(135deg, #25D366 0%, #128C7E 100%); color: #FFFFFF; border: none; width: 38px; height: 38px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(37, 211, 102, 0.35); font-size: 19px; cursor: pointer;">
-								<i class="icon ion-social-whatsapp"></i>
+							<!-- Compartilhar (botão único: abre a folha nativa do sistema) -->
+							<button type="button"
+									class="share-icon-btn share-btn-compartilhar"
+									ng-click="compartilharFrase(feed)"
+									title="Compartilhar"
+									style="background: {{estilo.borda}}; color: #FFFFFF; border: none; height: 38px; padding: 0 14px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 3px 8px rgba(16, 22, 80, 0.25); font-size: 13px; font-weight: 700; font-family: 'Montserrat', sans-serif; cursor: pointer;">
+								<i class="icon ion-android-share-alt" style="font-size: 18px;"></i> Compartilhar
 							</button>
 						</div>
 					</div>					

@@ -43,9 +43,15 @@
 
 	var logout = function() {
 		G.user = false;
-		localStorage.del('jsUser');
-		localStorage.del('__appVarsTime');
-		localStorage.del('__appVarsVars');		 
+		// Apaga TODAS as chaves de sessão: sem isso, isLogged() continuava
+		// aceitando js_admin_auth_v1/js_user_profile_v1 e o "Sair" não deslogava.
+		var chavesSessao = ['jsUser', '__appVarsTime', '__appVarsVars',
+			'js_admin_auth_v1', 'js_user_profile_v1', 'js_user_session',
+			'js_admin_membros_db'];
+		for (var i = 0; i < chavesSessao.length; i++) {
+			localStorage.del(chavesSessao[i]);
+			try { window.localStorage.removeItem(chavesSessao[i]); } catch(e) {}
+		}
 	};
 
 	getUser();	

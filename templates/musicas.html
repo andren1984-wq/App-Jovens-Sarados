@@ -48,7 +48,7 @@
 
 			<!-- CAMPO DE BUSCA RÁPIDA -->
 			<div style="position: relative;">
-				<input type="text" ng-model="filtroBusca" placeholder="Buscar música, show ou louvor JS..." style="width: 100%; height: 38px; border-radius: 12px; background: rgba(255,255,255,0.95); border: none; padding: 0 34px 0 12px; font-size: 12.5px; color: #1E293B; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
+				<input type="text" ng-model="filtroBusca.termo" placeholder="Buscar música, show ou louvor JS..." style="width: 100%; height: 38px; border-radius: 12px; background: rgba(255,255,255,0.95); border: none; padding: 0 34px 0 12px; font-size: 12.5px; color: #1E293B; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,0.15);">
 				<i class="icon ion-ios-search-strong" style="position: absolute; right: 12px; top: 10px; color: #003CFF; font-size: 18px;"></i>
 			</div>
 		</div>
@@ -102,18 +102,27 @@
 							<i class="icon ion-play"></i>
 						</div>
 						<span style="color: #FFFFFF; font-weight: 800; font-size: 11px; text-shadow: 0 2px 4px rgba(0,0,0,0.6); letter-spacing: 0.5px;">
-							Toque para dar o Play
+							{{musicaAtiva.videoId ? 'Toque para dar o Play' : 'Toque para ouvir no Spotify'}}
 						</span>
 					</div>
 				</div>
 
 				<!-- ESTADO 2: QUANDO O USUÁRIO DEU O PLAY (CARREGA IFRAME DO YOUTUBE) -->
-				<div ng-if="tocandoAgora" style="position: relative; width: 100%; padding-bottom: 56.25%; height: 0; background: #000;">
+				<div ng-if="tocandoAgora && musicaAtiva.videoId" style="position: relative; width: 100%; padding-bottom: 56.25%; height: 0; background: #000;">
 					<iframe ng-src="{{trustVideoUrl(musicaAtiva.videoId, true)}}" 
 					        style="position: absolute; top:0; left: 0; width: 100%; height: 100%; border: 0;" 
 					        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
 					        allowfullscreen>
 					</iframe>
+				</div>
+
+				<!-- SEM VÍDEO NO YOUTUBE: OUVIR NO SPOTIFY -->
+				<div ng-if="tocandoAgora && !musicaAtiva.videoId" style="background: linear-gradient(135deg, #101650 0%, #003CFF 100%); padding: 24px 16px; text-align: center;">
+					<p style="color: #FFFFFF; font-family: 'Montserrat', sans-serif; font-size: 13px; font-weight: 800; margin: 0 0 4px;">Esta música está disponível no Spotify</p>
+					<p style="color: #E2E8F0; font-size: 12px; margin: 0 0 14px;">Toque no botão abaixo para ouvir no aplicativo do Spotify.</p>
+					<button type="button" ng-click="abrirNoSpotify(musicaAtiva)" style="background: #1DB954; color: #FFF; border: none; border-radius: 10px; padding: 10px 20px; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 12px; cursor: pointer;">
+						<i class="icon ion-social-spotify"></i> Ouvir no Spotify
+					</button>
 				</div>
 
 				<!-- INFORMAÇÕES DA MÚSICA & BOTÕES DE AÇÃO -->

@@ -1358,18 +1358,28 @@
                                     var sd = n.getDate();
                                     sData = (sm < 10 ? '0' : '') + sm + '-' + (sd < 10 ? '0' : '') + sd;
                                 }
-                                if (typeof window !== 'undefined' && window.JS_SANTOS_DO_DIA && window.JS_SANTOS_DO_DIA[sData]) {
-                                    var sItem = window.JS_SANTOS_DO_DIA[sData];
+                                // Calendário local completo (js/santos-calendario.js): cobre todos os 366 dias.
+                                // A base JS_SANTOS_DO_DIA só tem alguns dias de outubro; sem o calendário, todo dia caía no São João Paulo II.
+                                var sItem = null;
+                                if (typeof window !== 'undefined') {
+                                    if (window.JS_SANTOS_DO_DIA && window.JS_SANTOS_DO_DIA[sData]) {
+                                        sItem = window.JS_SANTOS_DO_DIA[sData];
+                                    } else if (window.JS_SANTOS_CALENDARIO && window.JS_SANTOS_CALENDARIO[sData]) {
+                                        sItem = window.JS_SANTOS_CALENDARIO[sData];
+                                    }
+                                }
+                                if (sItem) {
                                     responseData = {
                                         id: sItem.id || sData,
                                         nome: sItem.nome,
                                         titulo: sItem.titulo || '',
                                         badge: sItem.badge || 'Santo do Dia',
-                                        imagem: sItem.imagem || 'img/santos-joaopauloii.jpg',
+                                        imagem: sItem.imagem || 'img/logo-js-azul-escuro.png',
                                         data: sItem.data || sData,
                                         historia: sItem.historia || sItem.texto,
                                         frases: sItem.frases || [],
                                         oracao: sItem.oracao || null,
+                                        oracoes: sItem.oracoes || (sItem.oracao ? [sItem.oracao] : []),
                                         texto: sItem.texto
                                     };
                                 } else {
@@ -1381,11 +1391,12 @@
                                             nome: fallbackItem.nome,
                                             titulo: fallbackItem.titulo || '',
                                             badge: fallbackItem.badge || 'Patrono dos Jovens Sarados',
-                                            imagem: fallbackItem.imagem || 'img/santos-joaopauloii.jpg',
+                                            imagem: fallbackItem.imagem || 'img/logo-js-azul-escuro.png',
                                             data: fallbackItem.data || sData,
                                             historia: fallbackItem.historia || fallbackItem.texto,
                                             frases: fallbackItem.frases || [],
                                             oracao: fallbackItem.oracao || null,
+                                            oracoes: fallbackItem.oracoes || (fallbackItem.oracao ? [fallbackItem.oracao] : []),
                                             texto: fallbackItem.texto
                                         };
                                     } else {
@@ -1399,6 +1410,7 @@
                                             historia: '<p>Karol Wojtyła foi o Papa da Juventude e grande inspirador do carisma Jovens Sarados.</p>',
                                             frases: [{ id: '1', frase: 'Não tenhais medo! Abri as portas a Cristo!' }],
                                             oracao: { titulo: 'Oração a São João Paulo II', texto: 'Ó Deus, concedei-nos a fidelidade radical a Cristo.', jaculatoria: 'São João Paulo II, rogai por nós!' },
+                                            oracoes: [{ titulo: 'Oração a São João Paulo II', texto: 'Ó Deus, concedei-nos a fidelidade radical a Cristo.', jaculatoria: 'São João Paulo II, rogai por nós!' }],
                                             texto: '<div class="santo-card"><p>São João Paulo II, patrono dos jovens.</p></div>'
                                         };
                                     }
@@ -1484,50 +1496,8 @@
                                 break;
 
                             case 'tvSarados':
-                                responseData = [
-                                    {
-                                        videoId: 'uKYySNbiTrU',
-                                        nome: 'Programa Jovens Sarados - Academia para sua Alma',
-                                        desc: 'Edição recente exibida na TV Canção Nova com pregações, testemunhos e a juventude sarada em Cristo.',
-                                        imagem: { thumb: 'https://img.youtube.com/vi/uKYySNbiTrU/hqdefault.jpg' }
-                                    },
-                                    {
-                                        videoId: 'MswCpG7IW7Y',
-                                        nome: 'Programa Jovens Sarados - Dons do Espírito Santo',
-                                        desc: 'Formação profunda sobre os dons de santificação e os carismas do Espírito Santo para a missão.',
-                                        imagem: { thumb: 'https://img.youtube.com/vi/MswCpG7IW7Y/hqdefault.jpg' }
-                                    },
-                                    {
-                                        videoId: 'uxABAkGwPPI',
-                                        nome: 'Programa Jovens Sarados - Nossa Senhora e o Santo Terço',
-                                        desc: 'A presença maternal de Maria na espiritualidade dos Jovens Sarados e a força do Santo Terço.',
-                                        imagem: { thumb: 'https://img.youtube.com/vi/uxABAkGwPPI/hqdefault.jpg' }
-                                    },
-                                    {
-                                        videoId: 'wQJqFaCbn5E',
-                                        nome: 'Programa Jovens Sarados - Discípulos de Emaús e a Eucaristia',
-                                        desc: 'Reconhecer Jesus ao partir o pão: a Eucaristia e a Palavra como sustento na caminhada de fé.',
-                                        imagem: { thumb: 'https://img.youtube.com/vi/wQJqFaCbn5E/hqdefault.jpg' }
-                                    },
-                                    {
-                                        videoId: 'YMQUqNDbcRo',
-                                        nome: 'Programa Jovens Sarados - Ressurreição e Vida Nova',
-                                        desc: 'A vitória de Cristo sobre a morte e o pecado: ser um jovem ressuscitado para a vida nova.',
-                                        imagem: { thumb: 'https://img.youtube.com/vi/YMQUqNDbcRo/hqdefault.jpg' }
-                                    },
-                                    {
-                                        videoId: 'SwgSD_8NBlQ',
-                                        nome: 'Programa Jovens Sarados - Temperamentos e Virtudes',
-                                        desc: 'Autoconhecimento cristão: conhecendo os temperamentos humanos para buscar o equilíbrio e a virtude.',
-                                        imagem: { thumb: 'https://img.youtube.com/vi/SwgSD_8NBlQ/hqdefault.jpg' }
-                                    },
-                                    {
-                                        videoId: '5OHhiSxsabY',
-                                        nome: 'Programa Jovens Sarados - RHEMATERAPIA',
-                                        desc: 'A cura e libertação do coração através da Palavra viva e eficaz de Deus (Rhema).',
-                                        imagem: { thumb: 'https://img.youtube.com/vi/5OHhiSxsabY/hqdefault.jpg' }
-                                    }
-                                ];
+                                // Episódios do Programa Jovens Sarados (js/tv-sarados-data.js)
+                                responseData = (typeof window !== 'undefined' && window.JS_TV_SARADOS) ? window.JS_TV_SARADOS : [];
                                 break;
 
                             case 'pedidoOracao':

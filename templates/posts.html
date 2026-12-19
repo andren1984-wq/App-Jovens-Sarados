@@ -439,7 +439,7 @@
 				<div ng-if="conteudo.conteudo" ng-bind-html="conteudo.conteudo" style="font-family: 'Inter', sans-serif; font-size: 14.5px; line-height: 1.7; color: #1E293B;"></div>
 			</div>
 
-			<!-- Box de Compartilhar Moderno (Instagram & WhatsApp) -->
+			<!-- Box de Compartilhar Moderno -->
 			<div class="share-box-compact" style="margin-top: 18px; padding: 14px 16px; background: #FFFFFF; border-radius: 16px; border: 1.5px solid #E2E8F0; box-shadow: 0 4px 12px rgba(16, 22, 80, 0.05); display: flex; align-items: center; justify-content: space-between;">
 				<div>
 					<h4 style="margin: 0; font-family: 'Montserrat', sans-serif; font-size: 13.5px; font-weight: 800; color: #101650;">
@@ -450,11 +450,8 @@
 					</p>
 				</div>
 				<div class="share-icon-group" style="display: flex; gap: 8px;">
-					<button type="button" class="share-icon-btn share-btn-instagram" ng-click="isOracao(conteudo) ? shareOracaoInstagram(conteudo) : sharePostInstagram()" title="Compartilhar no Instagram">
-						<i class="icon ion-social-instagram"></i>
-					</button>
-					<button type="button" class="share-icon-btn share-btn-whatsapp" ng-click="isOracao(conteudo) ? shareOracaoWhatsApp(conteudo) : sharePostWhatsApp()" title="Compartilhar no WhatsApp">
-						<i class="icon ion-social-whatsapp"></i>
+					<button type="button" ng-click="isOracao(conteudo) ? compartilharOracao(conteudo) : compartilharPost()" title="Compartilhar" style="background: linear-gradient(135deg, #003CFF 0%, #101650 100%); color: #FFFFFF; border: none; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 3px 8px rgba(0,60,255,0.35); font-size: 13px; font-weight: 800; font-family: 'Montserrat', sans-serif; cursor: pointer; padding: 0 18px; height: 40px;">
+						<i class="icon ion-android-share-alt" style="font-size: 18px;"></i> Compartilhar
 					</button>
 				</div>
 			</div>

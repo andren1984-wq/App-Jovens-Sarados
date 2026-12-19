@@ -26,20 +26,16 @@
 				<span style="display:inline-block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.8px; color: #FFF000; font-weight: 800; margin-bottom: 4px;">▶ Reproduzindo Agora</span>
 				<h4 style="color: #fff; margin: 2px 0 6px 0; font-size: 15.5px; font-weight: bold; line-height: 1.35; font-family: 'Montserrat', sans-serif;">{{selectedVideo.nome || 'Programa Jovens Sarados - Academia para sua Alma'}}</h4>
 				<p ng-if="selectedVideo.desc" style="font-size: 12px; color: #CBD5E1; margin-bottom: 12px; line-height: 1.4;">{{selectedVideo.desc}}</p>
+				<p ng-if="selectedVideo.data" style="font-size: 11px; color: #94A3B8; margin: 0 0 12px; line-height: 1.4;">📅 Exibido em {{selectedVideo.data}}<span ng-if="selectedVideo.duracao"> • {{selectedVideo.duracao}}</span></p>
 				
-				<!-- Ações do Player: YouTube + Compartilhar Instagram e WhatsApp -->
+				<!-- Ações do Player: YouTube + Compartilhar -->
 				<div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.12);">
 					<a ng-href="https://www.youtube.com/watch?v={{selectedVideo.videoId || 'VxskvrS1wds'}}" target="_blank" class="button button-small" style="background: #E11D48; color: #fff; font-size: 11.5px; font-weight: 800; text-decoration: none; border-radius: 12px; padding: 2px 14px; border: none; box-shadow: 0 2px 6px rgba(225, 29, 72, 0.4);">
 						<i class="icon ion-social-youtube" style="margin-right: 4px;"></i> Abrir no YouTube
 					</a>
-					<div class="share-icon-group">
-						<button class="share-icon-btn share-btn-instagram" ng-click="shareVideoInstagram(selectedVideo)" title="Compartilhar no Instagram">
-							<i class="icon ion-social-instagram"></i>
-						</button>
-						<button class="share-icon-btn share-btn-whatsapp" ng-click="shareVideoWhatsApp(selectedVideo)" title="Compartilhar no WhatsApp">
-							<i class="icon ion-social-whatsapp"></i>
-						</button>
-					</div>
+					<button class="button button-small" ng-click="compartilharTv(selectedVideo)" title="Compartilhar" style="background: #003CFF; color: #fff; font-size: 11.5px; font-weight: 800; border-radius: 12px; padding: 2px 14px; border: none; box-shadow: 0 2px 6px rgba(0, 60, 255, 0.4);">
+						<i class="icon ion-android-share-alt" style="margin-right: 4px;"></i> Compartilhar
+					</button>
 				</div>
 			</div>
 		</div>
@@ -49,7 +45,7 @@
 			<h3 style="font-size: 16px; font-weight: 800; color: #101650; margin: 0; font-family: 'Montserrat', sans-serif;">
 				📺 Programa Jovens Sarados
 			</h3>
-			<span style="font-size: 11px; font-weight: 700; color: #64748B;">Canção Nova</span>
+			<span style="font-size: 11px; font-weight: 700; color: #64748B;">Canção Nova • {{videos.length}} episódios</span>
 		</div>
 
 		<!-- Lista de Episódios -->
@@ -60,6 +56,7 @@
 					<span ng-if="selectedVideo.videoId == video.videoId" style="font-size: 10.5px; color: #003CFF; font-weight: 800; display: block; margin-bottom: 2px;">▶ TOCANDO AGORA</span>
 					<h2 style="font-size: 13.5px; font-weight: 700; color: #101650; white-space: normal; line-height: 1.3; margin: 0 0 4px 0; font-family: 'Montserrat', sans-serif;">{{video.nome}}</h2>
 					<p style="font-size: 11.5px; color: #64748B; white-space: normal; line-height: 1.3; margin: 0;">{{video.desc}}</p>
+					<p ng-if="video.data" style="font-size: 10.5px; color: #94A3B8; white-space: normal; line-height: 1.3; margin: 4px 0 0;">📅 {{video.data}}<span ng-if="video.duracao"> • {{video.duracao}}</span></p>
 				</div>
 			</div>
 		</div>

@@ -902,54 +902,24 @@
 		}
 	};
 
-	// Compartilhar no WhatsApp (para Admin e Cadastrado)
-	$scope.shareFraseWhatsApp = function(feed) {
+	// Compartilhar frase do santo (botão único: abre a folha nativa do sistema)
+	$scope.compartilharFrase = function(feed) {
 		if (!feed) return;
 		var autor = $scope.nomeDoSanto || ($scope.santoInfo && $scope.santoInfo.nome) || 'Santos Católicos';
 		var plainFrase = (feed.frase || '').replace(/<[^>]*>?/gm, '').trim();
+		var urlApp = (window.location && window.location.origin) || '';
 		var msg = '✨ *Jovens Sarados • Frases dos Santos*\n\n' +
 				  '💬 _"' + plainFrase + '"_\n\n' +
 				  '👑 *' + autor + '*\n' +
 				  (($scope.santoInfo && $scope.santoInfo.titulo) ? ('_' + $scope.santoInfo.titulo + '_\n\n') : '\n') +
 				  '📲 *App Jovens Sarados* • Acesse e viva a radicalidade evangélica:\n' +
-				  'https://gmbh-parking-deeply-licensed.trycloudflare.com';
-		var url = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(msg);
-		$window.open(url, '_blank');
-	};
-
-	// Compartilhar no Instagram Pessoal do Usuário (para Admin e Cadastrado)
-	$scope.shareFraseInstagram = function(feed) {
-		if (!feed) return;
-		var autor = $scope.nomeDoSanto || ($scope.santoInfo && $scope.santoInfo.nome) || 'Santos Católicos';
-		var plainFrase = (feed.frase || '').replace(/<[^>]*>?/gm, '').trim();
-		var shareText = '"' + plainFrase + '" — ' + autor + ' #JovensSarados #FrasesDosSantos #Santidade';
-
-		function abrirInstagramPessoal() {
-			var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-			if (isMobile) {
-				window.location.href = 'instagram://app';
-				setTimeout(function() {
-					$window.open('https://www.instagram.com/', '_blank');
-				}, 600);
-			} else {
-				$window.open('https://www.instagram.com/', '_blank');
-			}
-		}
-
-		if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
-			navigator.clipboard.writeText(shareText).then(function() {
-				$ionicPopup.alert({
-					title: 'Frase Copiada! 📸',
-					template: '<div style="text-align: center;"><i class="icon ion-social-instagram" style="font-size: 38px; color: #E1306C;"></i><p style="margin-top: 10px; font-weight: 700; font-size: 14px;">A frase foi copiada com sucesso!</p><p style="font-size: 12px; color: #64748B;">Vamos abrir o seu Instagram pessoal para você colar no seu Story ou Feed.</p></div>'
-				}).then(function() {
-					abrirInstagramPessoal();
-				});
-			}).catch(function() {
-				abrirInstagramPessoal();
-			});
-		} else {
-			abrirInstagramPessoal();
-		}
+				  urlApp;
+		$rootScope.compartilharConteudo({
+			title: 'Frases dos Santos • ' + autor + ' | Jovens Sarados',
+			text: msg,
+			url: urlApp,
+			imagem: feed.imagem
+		});
 	};
 
 })
@@ -1584,7 +1554,7 @@
 		}
 	}
 
-	$scope.shareDiarioWhatsApp = function(feed) {
+	$scope.compartilharDiario = function(feed) {
 		if (!feed) return;
 		var appUrl = (window.location && window.location.origin) ? window.location.origin : 'https://forget-schema-loading-satisfaction.trycloudflare.com';
 		var passagemTxt = feed.passagem ? ('📖 *' + feed.passagem + '*\n\n') : '';
@@ -1593,27 +1563,12 @@
 				  figurinhaTxt + passagemTxt +
 				  '💬 _"' + (feed.texto || '').trim() + '"_\n\n' +
 				  '📲 Registre também seu diário no App Jovens Sarados:\n' + appUrl;
-		$window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(msg), '_blank');
-	};
-
-	$scope.shareDiarioInstagram = function(feed) {
-		if (!feed) return;
-		var passagemTxt = feed.passagem ? (' (' + feed.passagem + ')') : '';
-		var shareText = '"' + (feed.texto || '').trim() + '"' + passagemTxt + ' — Meu Diário Bíblico #JovensSarados #PalavraDeDeus #Radicalidade';
-		if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
-			navigator.clipboard.writeText(shareText).then(function() {
-				$ionicPopup.alert({
-					title: 'Reflexão Copiada! 📸',
-					template: '<div style="text-align: center;"><i class="icon ion-social-instagram" style="font-size: 38px; color: #E1306C;"></i><p style="margin-top: 10px; font-weight: 700; font-size: 14px;">Texto copiado com sucesso!</p><p style="font-size: 12px; color: #64748B;">Vamos abrir o seu Instagram para você postar nos seus Stories ou Feed.</p></div>'
-				}).then(function() {
-					abrirInstagramPessoal();
-				});
-			}).catch(function() {
-				abrirInstagramPessoal();
-			});
-		} else {
-			abrirInstagramPessoal();
-		}
+		$rootScope.compartilharConteudo({
+			title: 'Meu Diário Bíblico • Jovens Sarados',
+			text: msg,
+			url: appUrl,
+			imagem: feed.imagem || null
+		});
 	};
 
 	$scope.visualizarFoto = function(feed) {
@@ -2343,6 +2298,19 @@
 			return false;
 		}
 		$rootScope.share(dataShare);		
+	};
+
+	// Botão único de Compartilhar no Feed (usa o auxiliar genérico do app todo)
+	$scope.compartilharFeed = function(feed) {
+		if (!feed) { return false; }
+		var fd = feed.feedData || {};
+		var limpar = function(t) { return (t || '').replace(/<[^>]*>?/gm, '').trim(); };
+		var titulo = limpar(fd.title) || 'Jovens Sarados';
+		var texto = limpar(fd.text) || limpar(fd.citacao) || titulo;
+		var url = fd.externalUrl || (window.location ? window.location.origin : '');
+		var imagem = fd.postImagem || fd.imagem || fd.videoImagem || null;
+		var textoShare = titulo + '\n\n' + texto + '\n\nJovens Sarados\n' + url;
+		$rootScope.compartilharConteudo({ title: titulo + ' | Jovens Sarados', text: textoShare, url: url, imagem: imagem });
 	};
 
 }).controller('canaisCtrl', function($window, $ionicModal, $scope, $rootScope, $state, jsUser, $q, CONF, $ionicLoading, $stateParams, G, webService, $cordovaToast, $ionicHistory) {
@@ -3250,6 +3218,18 @@
 
 	$scope.getVideos();
 
+	$scope.compartilharTv = function(video) {
+
+		var v = video || $scope.selectedVideo || {};
+		var titulo = (v.nome || 'Programa Jovens Sarados') + ' | TV Sarados - Jovens Sarados';
+		var urlVideo = 'https://youtu.be/' + (v.videoId || 'VxskvrS1wds');
+		var texto = (v.nome || 'Programa Jovens Sarados') + '\n\nAssista no App Jovens Sarados:\n' + urlVideo;
+		var imagem = (v.imagem && v.imagem.thumb) ? v.imagem.thumb : null;
+		$rootScope.compartilharConteudo({ title: titulo, text: texto, url: urlVideo, imagem: imagem });
+
+	};
+
+
 
 
 }).controller('postsCtrl', function($scope, $rootScope, $state, jsUser, $q, CONF, $stateParams, G, webService, $sce, $ionicModal, $ionicPopup, $ionicLoading, $http) {
@@ -3713,30 +3693,18 @@
 		});
 	};
 
-	// Compartilhamento com WhatsApp e Instagram
-	$scope.sharePostWhatsApp = function() {
+	// Compartilhamento único (folha nativa do sistema)
+	$scope.compartilharPost = function() {
 		var title = $scope.conteudo ? ($scope.conteudo.nome || '') : 'Formação Jovens Sarados';
 		var url = window.location.href;
-		var text = encodeURIComponent('🔥 *Formação Jovens Sarados*\n\n"' + title + '"\n\nConfira na íntegra no App Jovens Sarados:\n' + url);
-		window.open('https://api.whatsapp.com/send?text=' + text, '_blank');
+		var text = '🔥 *Formação Jovens Sarados*\n\n"' + title + '"\n\nConfira na íntegra no App Jovens Sarados:\n' + url;
+		$rootScope.compartilharConteudo({
+			title: title || 'Formação Jovens Sarados',
+			text: text,
+			url: url,
+			imagem: $scope.conteudo ? $scope.conteudo.imagem : null
+		});
 	};
-
-	$scope.sharePostInstagram = function() {
-		var shareUrl = window.location.href;
-		if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
-			navigator.clipboard.writeText(shareUrl).then(function() {
-				$ionicPopup.alert({
-					title: 'Link Copiado!',
-					template: 'O link da formação foi copiado para a sua área de transferência. Cole no Story ou Direct do Instagram!'
-				}).then(function() {
-					window.open('https://www.instagram.com/jovens.sarados/', '_blank');
-				});
-			});
-		} else {
-			window.open('https://www.instagram.com/jovens.sarados/', '_blank');
-		}
-	};
-
 	// =========================================================================
 	// AGENDA & LEMBRETES DE ORAÇÃO (Sininho e Celular)
 	// =========================================================================
@@ -4088,31 +4056,19 @@
 		});
 	};
 
-	$scope.shareOracaoWhatsApp = function(oracao) {
-		var item = oracao || $scope.conteudo || {};
+	$scope.compartilharOracao = function(conteudo) {
+		var item = conteudo || $scope.conteudo || {};
 		var nome = item.nome || 'Oração Jovens Sarados';
 		var sub = item.subtitulo || 'Canção Nova • Oração Oficial';
-		var text = encodeURIComponent('ðŸ™ *Jovens Sarados • Momento de Oração*\n\n🔥 *' + nome + '*\n_' + sub + '_\n\n"Rezar no ritmo da vida é cavar um tempo para estar com Deus!"\n\nReze comigo no App Jovens Sarados:\nhttps://coverage-prospective-potato-scheme.trycloudflare.com');
-		window.open('https://api.whatsapp.com/send?text=' + text, '_blank');
+		var url = window.location.origin;
+		var text = '🙏 *Jovens Sarados • Momento de Oração*\n\n🔥 *' + nome + '*\n_' + sub + '_\n\n"Rezar no ritmo da vida é cavar um tempo para estar com Deus!"\n\nReze comigo no App Jovens Sarados:\n' + url;
+		$rootScope.compartilharConteudo({
+			title: nome,
+			text: text,
+			url: url,
+			imagem: item.imagem || null
+		});
 	};
-
-	$scope.shareOracaoInstagram = function(oracao) {
-		var item = oracao || $scope.conteudo || {};
-		var shareText = 'Oração: ' + (item.nome || 'Jovens Sarados') + ' - Academia para a Alma!';
-		if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
-			navigator.clipboard.writeText(shareText).then(function() {
-				$ionicPopup.alert({
-					title: 'Texto Copiado!',
-					template: 'O trecho da oração foi copiado! Cole no seu Story ou envie no Direct do Instagram @jovens.sarados.'
-				}).then(function() {
-					window.open('https://www.instagram.com/jovens.sarados/', '_blank');
-				});
-			});
-		} else {
-			window.open('https://www.instagram.com/jovens.sarados/', '_blank');
-		}
-	};
-
 	$scope.abrirOracao = function(item) {
 		$state.go('app.posts', { catId: 'oracoes', post: item.id, pageTitle: item.nome });
 	};
@@ -4486,21 +4442,22 @@
 		callback: $scope.myFunction
 	};
 
-	// Reativação do Compartilhar WhatsApp (Compartilha EXCLUSIVAMENTE o Evangelho do Dia)
-	$scope.shareLiturgiaWhatsApp = function() {
+	// Compartilhar Evangelho do Dia (botão único): abre a folha nativa do sistema
+	// (WhatsApp, Status, Instagram, baixar/salvar e demais apps) com EXCLUSIVAMENTE o Evangelho do Dia.
+	$scope.compartilharLiturgia = function() {
 		var d = $scope.onezoneDatepicker.date || new Date();
 		var dataStr = ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
 
-		var evangelhoRef = ($scope.liturgiaData && $scope.liturgiaData.evangelho && $scope.liturgiaData.evangelho.referencia) 
-			? $scope.liturgiaData.evangelho.referencia 
+		var evangelhoRef = ($scope.liturgiaData && $scope.liturgiaData.evangelho && $scope.liturgiaData.evangelho.referencia)
+			? $scope.liturgiaData.evangelho.referencia
 			: 'Evangelho de Jesus Cristo';
 
-		var evangelhoTitulo = ($scope.liturgiaData && $scope.liturgiaData.evangelho && $scope.liturgiaData.evangelho.titulo) 
-			? $scope.liturgiaData.evangelho.titulo 
+		var evangelhoTitulo = ($scope.liturgiaData && $scope.liturgiaData.evangelho && $scope.liturgiaData.evangelho.titulo)
+			? $scope.liturgiaData.evangelho.titulo
 			: '';
 
-		var evangelhoTexto = ($scope.liturgiaData && $scope.liturgiaData.evangelho && $scope.liturgiaData.evangelho.texto) 
-			? $scope.liturgiaData.evangelho.texto 
+		var evangelhoTexto = ($scope.liturgiaData && $scope.liturgiaData.evangelho && $scope.liturgiaData.evangelho.texto)
+			? $scope.liturgiaData.evangelho.texto
 			: '';
 
 		var textoTrecho = evangelhoTexto;
@@ -4508,65 +4465,23 @@
 			textoTrecho = textoTrecho.substring(0, 680) + '...';
 		}
 
+		var urlLiturgia = window.location.origin + '/#/app/liturgiaDiaria';
+
 		var text = '📖 *Evangelho do Dia (' + dataStr + ')*\n' +
-			'âœï¸ *' + evangelhoRef + '*\n' +
+			'*' + evangelhoRef + '*\n' +
 			(evangelhoTitulo ? '_' + evangelhoTitulo + '_\n\n' : '\n') +
 			'“' + textoTrecho + '”\n\n' +
 			'🔥 *Jovens Sarados • Geração Radical*\n' +
 			'Acesse a Liturgia completa no nosso App:\n' +
-			window.location.origin + '/#/app/liturgiaDiaria';
+			urlLiturgia;
 
-		$rootScope.dispararCompartilhamentoWhatsApp(text);
-	};
-
-	// Reativação do Compartilhar Instagram (Compartilha EXCLUSIVAMENTE o Evangelho do Dia)
-	$scope.shareLiturgiaInstagram = function() {
-		var d = $scope.onezoneDatepicker.date || new Date();
-		var dataStr = ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
-
-		var evangelhoRef = ($scope.liturgiaData && $scope.liturgiaData.evangelho && $scope.liturgiaData.evangelho.referencia) 
-			? $scope.liturgiaData.evangelho.referencia 
-			: 'Evangelho do Dia';
-
-		var evangelhoTexto = ($scope.liturgiaData && $scope.liturgiaData.evangelho && $scope.liturgiaData.evangelho.texto) 
-			? $scope.liturgiaData.evangelho.texto 
-			: '';
-
-		var textoTrecho = evangelhoTexto;
-		if (textoTrecho.length > 600) {
-			textoTrecho = textoTrecho.substring(0, 580) + '...';
-		}
-
-		var text = 'Evangelho do Dia (' + dataStr + ') • Jovens Sarados\n' +
-			'📖 ' + evangelhoRef + '\n\n' +
-			'“' + textoTrecho + '”\n\n' +
-			'🔥 Geração Radical • Jovens Sarados\n' +
-			'#JovensSarados #EvangelhoDoDia #LiturgiaDiaria #GeracaoRadical #IgrejaCatolica #Santidade';
-
-		$rootScope.dispararCompartilhamentoInstagram(text);
-
-		$ionicPopup.show({
-			title: '📸 Compartilhar no Instagram',
-			subTitle: 'O Evangelho de hoje foi copiado!',
-			template: '<div style="text-align: center; font-size: 13px; color: #1E293B;">' +
-				'<p>O texto sagrado do Evangelho já foi copiado para sua área de transferência.</p>' +
-				'<p style="font-size: 11.5px; color: #64748B;">Abra o Instagram e cole na legenda do seu post ou no Story!</p>' +
-				'</div>',
-			buttons: [
-				{
-					text: 'Abrir Instagram',
-					type: 'button-positive',
-					onTap: function() {
-						window.open('https://www.instagram.com', '_blank');
-					}
-				},
-				{
-					text: 'OK',
-					type: 'button-default'
-				}
-			]
+		$rootScope.compartilharConteudo({
+			title: 'Evangelho do Dia • Jovens Sarados',
+			text: text,
+			url: urlLiturgia
 		});
 	};
+
 
 	$scope.showDatepicker = function () {
 		$scope.onezoneDatepicker.showDatepicker = true;
@@ -4624,102 +4539,62 @@
 		return (window.location && window.location.origin) ? window.location.origin : 'https://forget-schema-loading-satisfaction.trycloudflare.com';
 	}
 
-	$scope.shareSantoWhatsApp = function() {
-		var item = $scope.conteudo || {};
-		var nome = item.nome || 'Santo do Dia';
-		var dataStr = item.data || 'Hoje';
-		var primeiraFrase = (item.frases && item.frases.length > 0) ? item.frases[0].frase : 'Abri as portas a Cristo!';
-		var text = '✨ *Jovens Sarados • Santo do Dia*\n\n' +
-				   '👑 *' + nome + '* (' + dataStr + ')\n' +
-				   '_' + (item.titulo || 'Exemplo de radicalidade evangélica!') + '_\n\n' +
-				   '💬 _"' + primeiraFrase + '"_\n\n' +
-				   '📲 Veja a história completa, frases e oração no *App Jovens Sarados*:\n' +
-				   getAppShareUrl();
-		$window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank');
-	};
-
-	$scope.shareSantoInstagram = function() {
-		var item = $scope.conteudo || {};
-		var nome = item.nome || 'Santo do Dia';
-		var shareText = 'Santo do Dia • ' + nome + ' | Jovens Sarados • Geração Radical #SantoDoDia #JovensSarados #Santidade';
-		if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
-			navigator.clipboard.writeText(shareText).then(function() {
-				$ionicPopup.alert({
-					title: 'Copiado para o seu Instagram! 📸',
-					template: '<div style="text-align: center;"><i class="icon ion-social-instagram" style="font-size: 38px; color: #E1306C;"></i><p style="margin-top: 10px; font-weight: 700; font-size: 14px;">O Santo do Dia foi copiado!</p><p style="font-size: 12px; color: #64748B;">Vamos abrir o seu Instagram pessoal para você colar nos seus Stories ou Publicação.</p></div>'
-				}).then(function() {
-					abrirInstagramPessoalUsuario();
-				});
-			}).catch(function() {
-				abrirInstagramPessoalUsuario();
-			});
+	// Botão único de compartilhar (Web Share API): abre a folha nativa do sistema
+	// com WhatsApp, Status do WhatsApp, Instagram, baixar/salvar e demais apps.
+	$scope.compartilharSanto = function(tipo, item) {
+		var conteudo = $scope.conteudo || {};
+		var nome = conteudo.nome || 'Santo do Dia';
+		var dataStr = conteudo.data || 'Hoje';
+		var urlApp = getAppShareUrl();
+		var titulo = 'Santo do Dia \u2022 ' + nome + ' | Jovens Sarados';
+		var texto = '';
+		if (tipo === 'frase' && item && item.frase) {
+			texto = '\"' + (item.frase || '').replace(/<[^>]*>?/gm, '').trim() + '\" \u2014 ' + nome + '\n\nSanto do Dia \u2022 Jovens Sarados\n' + urlApp;
+		} else if (tipo === 'oracao' && item) {
+			texto = 'Ora\u00e7\u00e3o a ' + nome + ':\n\n' + (item.texto || '') + (item.jaculatoria ? '\n\n' + item.jaculatoria : '') + '\n\nSanto do Dia \u2022 Jovens Sarados\n' + urlApp;
 		} else {
-			abrirInstagramPessoalUsuario();
+			var primeiraFrase = (conteudo.frases && conteudo.frases.length > 0) ? conteudo.frases[0].frase : 'Abri as portas a Cristo!';
+			texto = 'Santo do Dia \u2022 ' + nome + ' (' + dataStr + ')\n\n\"' + primeiraFrase + '\"\n\nVeja a hist\u00f3ria completa, frases e ora\u00e7\u00e3o no App Jovens Sarados:\n' + urlApp;
+		}
+		var dados = { title: titulo, text: texto, url: urlApp };
+		var tentarCompartilhar = function(dadosFinais) {
+			if (navigator && navigator.share) {
+				navigator.share(dadosFinais).catch(function(err) {
+					if (err && err.name !== 'AbortError') { copiarTextoCompartilhar(texto); }
+				});
+			} else {
+				copiarTextoCompartilhar(texto);
+			}
+		};
+		// Anexa a imagem do santo quando o aparelho permitir (para Stories/Status e baixar)
+		var img = conteudo.imagem;
+		if (img && navigator && navigator.canShare) {
+			fetch(img).then(function(resp) { return resp.blob(); }).then(function(blob) {
+				try {
+					var arquivo = new File([blob], 'santo-do-dia.jpg', { type: blob.type || 'image/jpeg' });
+					if (navigator.canShare({ files: [arquivo] })) {
+						dados.files = [arquivo];
+					}
+				} catch (e) {}
+				tentarCompartilhar(dados);
+			}).catch(function() { tentarCompartilhar(dados); });
+		} else {
+			tentarCompartilhar(dados);
 		}
 	};
 
-	// Compartilhar frase específica do Santo do Dia no WhatsApp
-	$scope.shareFraseWhatsApp = function(fraseItem) {
-		if (!fraseItem) return;
-		var autor = ($scope.conteudo && $scope.conteudo.nome) ? $scope.conteudo.nome : 'Santo do Dia';
-		var msg = '✨ *Santo do Dia • Jovens Sarados*\n\n' +
-				  '💬 _"' + (fraseItem.frase || '').replace(/<[^>]*>?/gm, '').trim() + '"_\n\n' +
-				  '👑 *' + autor + '*\n\n' +
-				  '📲 Acesse o App Jovens Sarados:\n' + getAppShareUrl();
-		$window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(msg), '_blank');
-	};
-
-	// Compartilhar frase específica do Santo do Dia no Instagram
-	$scope.shareFraseInstagram = function(fraseItem) {
-		if (!fraseItem) return;
-		var autor = ($scope.conteudo && $scope.conteudo.nome) ? $scope.conteudo.nome : 'Santo do Dia';
-		var shareText = '"' + (fraseItem.frase || '').replace(/<[^>]*>?/gm, '').trim() + '" — ' + autor + ' #SantoDoDia #JovensSarados';
-		if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
-			navigator.clipboard.writeText(shareText).then(function() {
-				$ionicPopup.alert({
-					title: 'Frase Copiada! 📸',
-					template: '<div style="text-align: center;"><i class="icon ion-social-instagram" style="font-size: 38px; color: #E1306C;"></i><p style="margin-top: 10px; font-weight: 700; font-size: 14px;">A frase foi copiada com sucesso!</p><p style="font-size: 12px; color: #64748B;">Vamos abrir o seu Instagram pessoal para você colar no seu Story ou Feed.</p></div>'
-				}).then(function() {
-					abrirInstagramPessoalUsuario();
-				});
-			}).catch(function() {
-				abrirInstagramPessoalUsuario();
+	// Alternativa quando o aparelho não tem folha de compartilhamento: copia o texto
+	var copiarTextoCompartilhar = function(texto) {
+		var mostrarAviso = function() {
+			$ionicPopup.alert({
+				title: 'Texto copiado!',
+				template: '<div style="text-align: center;"><p style="margin-top: 10px; font-weight: 700; font-size: 14px;">O conteúdo foi copiado.</p><p style="font-size: 12px; color: #64748B;">Agora é só colar no WhatsApp, no Instagram ou onde você quiser.</p></div>'
 			});
-		} else {
-			abrirInstagramPessoalUsuario();
-		}
-	};
-
-	// Compartilhar oração do Santo no WhatsApp
-	$scope.shareOracaoWhatsApp = function() {
-		var oracaoObj = ($scope.conteudo && $scope.conteudo.oracao) ? $scope.conteudo.oracao : null;
-		var nome = ($scope.conteudo && $scope.conteudo.nome) ? $scope.conteudo.nome : 'Santo do Dia';
-		var oracaoTexto = oracaoObj ? (oracaoObj.texto || '') : '';
-		var msg = 'ðŸ™ *Oração do Santo do Dia • ' + nome + '*\n\n' +
-				  oracaoTexto + '\n\n' +
-				  (oracaoObj && oracaoObj.jaculatoria ? ('_' + oracaoObj.jaculatoria + '_\n\n') : '') +
-				  '📲 Reze conosco no App Jovens Sarados:\n' + getAppShareUrl();
-		$window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(msg), '_blank');
-	};
-
-	// Compartilhar oração do Santo no Instagram
-	$scope.shareOracaoInstagram = function() {
-		var oracaoObj = ($scope.conteudo && $scope.conteudo.oracao) ? $scope.conteudo.oracao : null;
-		var nome = ($scope.conteudo && $scope.conteudo.nome) ? $scope.conteudo.nome : 'Santo do Dia';
-		var shareText = 'Oração a ' + nome + ':\n\n' + (oracaoObj ? oracaoObj.texto : '') + '\n\n#SantoDoDia #JovensSarados #Oracao';
+		};
 		if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
-			navigator.clipboard.writeText(shareText).then(function() {
-				$ionicPopup.alert({
-					title: 'Oração Copiada! 📸',
-					template: '<div style="text-align: center;"><i class="icon ion-social-instagram" style="font-size: 38px; color: #E1306C;"></i><p style="margin-top: 10px; font-weight: 700; font-size: 14px;">A oração foi copiada com sucesso!</p><p style="font-size: 12px; color: #64748B;">Vamos abrir o seu Instagram pessoal para você compartilhar nos Stories ou Feed.</p></div>'
-				}).then(function() {
-					abrirInstagramPessoalUsuario();
-				});
-			}).catch(function() {
-				abrirInstagramPessoalUsuario();
-			});
+			navigator.clipboard.writeText(texto).then(mostrarAviso).catch(mostrarAviso);
 		} else {
-			abrirInstagramPessoalUsuario();
+			mostrarAviso();
 		}
 	};
 
@@ -4733,23 +4608,37 @@
 
 	$scope.showSanto = function(date) {
 		$scope.conteudo = {};
-		var date = date || new Date();	
+		var date = date || new Date();
 		var dateM = date.getMonth()+1;
 		var dateD = date.getDate();
 		if(dateM < 10) dateM = '0'+dateM;
 		if(dateD < 10) dateD = '0'+dateD;
 		var dateStr = dateM+'-'+dateD;
 
+		var aplicarConteudo = function(d) {
+			if ($sce) {
+				if (d.historia) d.historiaSce = $sce.trustAsHtml(d.historia);
+				if (d.texto) d.textoSce = $sce.trustAsHtml(d.texto);
+			}
+			$scope.conteudo = d;
+			if (!$scope.$$phase) { $scope.$apply(); }
+		};
+
+		// Reserva local: se o servidor não responder, usa o calendário de santos do app
+		var usarCalendarioLocal = function() {
+			if (window.JS_SANTOS_CALENDARIO && window.JS_SANTOS_CALENDARIO[dateStr]) {
+				aplicarConteudo(window.JS_SANTOS_CALENDARIO[dateStr]);
+			}
+		};
+
 		webService.call({op: 'santoDoDia', data: dateStr}, true).then(function(r){
 			if (r && r.data) {
-				var d = r.data;
-				if ($sce) {
-					if (d.historia) d.historiaSce = $sce.trustAsHtml(d.historia);
-					if (d.texto) d.textoSce = $sce.trustAsHtml(d.texto);
-				}
-				$scope.conteudo = d;
-				if (!$scope.$$phase) { $scope.$apply(); }
+				aplicarConteudo(r.data);
+			} else {
+				usarCalendarioLocal();
 			}
+		}, function() {
+			usarCalendarioLocal();
 		});
 	};
 
@@ -4811,35 +4700,6 @@
 
 
 
-		$scope.shareLiturgiaWhatsApp = function() {
-
-		var d = $scope.onezoneDatepicker.date || new Date();
-
-		var dataStr = ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
-
-		var text = '?? *Liturgia Diria (' + dataStr + ') - Jovens Sarados*\n\n' +
-
-			'Confira as leituras e o Evangelho de hoje no App Jovens Sarados:\nhttps://app.jovenssarados.com/#/app/liturgiaDiaria\n\n' +
-
-			'?? Gerao Radical  Jovens Sarados';
-
-		$rootScope.dispararCompartilhamentoWhatsApp(text);
-
-	};
-
-
-
-	$scope.shareLiturgiaInstagram = function() {
-
-		var d = $scope.onezoneDatepicker.date || new Date();
-
-		var dataStr = ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
-
-		var text = 'Liturgia Diria (' + dataStr + ') - Jovens Sarados\nEvangelho do dia e reflexo para a sua santidade!\n\n#JovensSarados #GeracaoRadical #LiturgiaDiaria';
-
-		$rootScope.dispararCompartilhamentoInstagram(text);
-
-	};
 
 
 
@@ -5305,7 +5165,7 @@ angular.module('starter.controllers').controller('musicasCtrl', function($scope,
 	$scope.activeTab = 'musicas'; // 'musicas' | 'playlists' | 'comentarios'
 	$scope.categoriaAtiva = 'Todas';
 	$scope.categoriasDisponiveis = ['Todas', 'Louvor', 'Show Ao Vivo', 'Adoração', 'Litúrgica'];
-	$scope.filtroBusca = '';
+	$scope.filtroBusca = { termo: '' };  // objeto p/ nao perder o valor em escopo filho (Ionic)
 	$scope.musicas = [];
 	$scope.musicaAtiva = null;
 	$scope.tocandoAgora = false; // NUNCA inicia tocando sozinho (sem autoplay)
@@ -5350,8 +5210,9 @@ angular.module('starter.controllers').controller('musicasCtrl', function($scope,
 		return $scope.musicas.filter(function(m) {
 			var matchCat = ($scope.categoriaAtiva === 'Todas') || (m.categoria === $scope.categoriaAtiva);
 			if (!matchCat) return false;
-			if (!$scope.filtroBusca) return true;
-			var q = $scope.filtroBusca.toLowerCase().trim();
+			var termoBusca = ($scope.filtroBusca && $scope.filtroBusca.termo) || '';
+			if (!termoBusca) return true;
+			var q = termoBusca.toLowerCase().trim();
 			var tit = (m.titulo || '').toLowerCase();
 			var art = (m.artista || '').toLowerCase();
 			return tit.indexOf(q) !== -1 || art.indexOf(q) !== -1;
@@ -5359,38 +5220,60 @@ angular.module('starter.controllers').controller('musicasCtrl', function($scope,
 	};
 
 	// Carrega catálogo de músicas da API
+	// Carrega catálogo de músicas: tenta a API e, sem ela, o catálogo estático
 	$scope.carregarMusicas = function() {
+		var aplicarCatalogo = function(lista) {
+			$scope.musicas = lista;
+			if (!$scope.musicaAtiva && $scope.musicas.length > 0) {
+				$scope.musicaAtiva = $scope.musicas[0];
+				$scope.tocandoAgora = false;
+			} else if ($scope.musicaAtiva) {
+				// Atualiza referência
+				for (var i = 0; i < $scope.musicas.length; i++) {
+					if ($scope.musicas[i].id === $scope.musicaAtiva.id) {
+						$scope.musicaAtiva = $scope.musicas[i];
+						break;
+					}
+				}
+			}
+			try {
+				localStorage.setItem('js_musicas_cache', JSON.stringify(lista));
+			} catch(e) {}
+		};
+		var carregarCatalogoEstatico = function() {
+			$http.get('data/musicas.json').then(function(res2) {
+				if (res2 && res2.data && res2.data.musicas) {
+					aplicarCatalogo(res2.data.musicas);
+				} else {
+					carregarCacheLocal();
+				}
+			}).catch(function() {
+				carregarCacheLocal();
+			});
+		};
+		var carregarCacheLocal = function() {
+			try {
+				var cached = localStorage.getItem('js_musicas_cache');
+				if (cached) {
+					var lista = JSON.parse(cached);
+					$scope.musicas = lista;
+					if (!$scope.musicaAtiva && $scope.musicas.length > 0) {
+						$scope.musicaAtiva = $scope.musicas[0];
+					}
+				}
+			} catch(e) {}
+		};
 		$http.get('/api/musicas')
 			.then(function(res) {
 				if (res && res.data && res.data.musicas) {
-					$scope.musicas = res.data.musicas;
-					if (!$scope.musicaAtiva && $scope.musicas.length > 0) {
-						$scope.musicaAtiva = $scope.musicas[0];
-						$scope.tocandoAgora = false;
-					} else if ($scope.musicaAtiva) {
-						// Atualiza referência
-						for (var i = 0; i < $scope.musicas.length; i++) {
-							if ($scope.musicas[i].id === $scope.musicaAtiva.id) {
-								$scope.musicaAtiva = $scope.musicas[i];
-								break;
-							}
-						}
-					}
-					try {
-						localStorage.setItem('js_musicas_cache', JSON.stringify(res.data.musicas));
-					} catch(e) {}
+					aplicarCatalogo(res.data.musicas);
+				} else {
+					// A API respondeu sem a lista (ex.: hospedagem estática) — usa o catálogo
+					carregarCatalogoEstatico();
 				}
 			})
 			.catch(function(err) {
-				try {
-					var cached = localStorage.getItem('js_musicas_cache');
-					if (cached) {
-						$scope.musicas = JSON.parse(cached);
-						if (!$scope.musicaAtiva && $scope.musicas.length > 0) {
-							$scope.musicaAtiva = $scope.musicas[0];
-						}
-					}
-				} catch(e) {}
+				carregarCatalogoEstatico();
 			});
 	};
 
@@ -5927,7 +5810,8 @@ angular.module('starter.controllers')
 		if (rawAdm) admStored = JSON.parse(rawAdm);
 	} catch(e) {}
 
-	if (isMasterDetectado || (admStored && admStored.isAdmin) || currUser.isAdmin || $rootScope.isAdmin || ($rootScope.isAdminUser && $rootScope.isAdminUser()) || locSearch.auth === '1' || locSearch.admin === '1') {
+	// Sem bypass por URL (?auth=1/?admin=1 foram removidos): só sessão admin real.
+	if (isMasterDetectado || (admStored && admStored.isAdmin) || currUser.isAdmin || $rootScope.isAdmin || ($rootScope.isAdminUser && $rootScope.isAdminUser())) {
 		$scope.autenticado = true;
 		$scope.isAdminMaster = true;
 	}
@@ -6103,9 +5987,13 @@ angular.module('starter.controllers')
 
 	// Contadores rápidos para o resumo
 	$scope.contarAdmins = function() {
-		return ($scope.membros || []).filter(function(m) {
+		var total = ($scope.membros || []).filter(function(m) {
 			return m.isAdmin || m.email === 'andre.n1984@gmail.com';
 		}).length;
+		// O admin logado conta mesmo se o registro dele na lista de membros
+		// estiver com outro e-mail/sem isAdmin (era o "0 Admins" do resumo).
+		if (total === 0 && $scope.autenticado) total = 1;
+		return total;
 	};
 
 	$scope.contarMembros = function() {
@@ -6689,18 +6577,27 @@ angular.module('starter.controllers').controller('calendarioCtrl', function($sco
 		return $rootScope.isAdminUser ? $rootScope.isAdminUser() : false;
 	};
 
-	// Carregar eventos da API
+	// Carregar eventos: tenta a API e, sem ela, o arquivo local.
+	// Na hospedagem estática, /api/calendario devolve o index.html com
+	// sucesso (não cai no catch) — por isso conferir se veio lista de verdade.
 	$scope.carregarEventos = function() {
-		$http.get(API_URL).then(function(resp) {
-			$scope.eventos = resp.data || [];
-			$scope.processarDatas();
-			$scope.filtrarEventos();
-		}).catch(function(err) {
+		var carregarLocal = function() {
 			$http.get('data/calendario.json').then(function(r) {
-				$scope.eventos = r.data || [];
+				$scope.eventos = angular.isArray(r.data) ? r.data : [];
 				$scope.processarDatas();
 				$scope.filtrarEventos();
 			});
+		};
+		$http.get(API_URL).then(function(resp) {
+			if (angular.isArray(resp.data)) {
+				$scope.eventos = resp.data;
+				$scope.processarDatas();
+				$scope.filtrarEventos();
+			} else {
+				carregarLocal();
+			}
+		}).catch(function(err) {
+			carregarLocal();
 		});
 	};
 

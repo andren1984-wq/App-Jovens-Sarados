@@ -102,6 +102,12 @@
 							</span>
 							<span class="like-count" style="font-weight: 800; font-family: 'Montserrat', sans-serif;">{{feed.likes ? feed.likes : 0}}</span>
 						</button>
+
+						<!-- Botão único de Compartilhar -->
+						<button class="button-feed-share" ng-click="compartilharFeed(feed)" title="Compartilhar" style="background: linear-gradient(135deg, #003CFF 0%, #101650 100%); color: #FFFFFF; border: none; border-radius: 20px; padding: 7px 15px; font-family: 'Montserrat', sans-serif; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,60,255,0.3);">
+							<i class="icon ion-android-share-alt" style="font-size: 16px;"></i>
+							<span>Compartilhar</span>
+						</button>
 					</div>
 
 				</div>
@@ -149,7 +155,10 @@
 				</div>
 
 				<!-- Rodapé do modal -->
-				<div style="padding: 10px 18px; background: #F8FAFC; border-top: 1px solid #E2E8F0; text-align: right;">
+				<div style="padding: 10px 18px; background: #F8FAFC; border-top: 1px solid #E2E8F0; display: flex; justify-content: flex-end; gap: 8px;">
+					<button type="button" ng-click="compartilharFeed(postLeitura)" style="background: linear-gradient(135deg, #003CFF 0%, #101650 100%); color: #FFF; border: none; border-radius: 8px; padding: 8px 16px; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+						<i class="icon ion-android-share-alt" style="font-size: 15px;"></i> Compartilhar
+					</button>
 					<button type="button" ng-click="fecharLeituraCompleta()" style="background: #E2E8F0; color: #1E293B; border: none; border-radius: 8px; padding: 8px 16px; font-weight: 700; font-size: 12px; cursor: pointer;">
 						Fechar
 					</button>

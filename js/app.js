@@ -265,7 +265,7 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 			url: "/diarioBiblico",
 			views: {
 				'mainContainerAppJs': {
-					templateUrl: "templates/diarioBiblico.html",
+					templateUrl: "templates/diarioBiblico.html?v=2",
 					controller: 'diarioBiblicoCtrl'
 				}
 			},
@@ -277,7 +277,7 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 			url: "/feed/{feedId}/{feedIdTop}",
 			views: {
 				'mainContainerAppJs': {
-					templateUrl: "templates/feed.html",
+					templateUrl: "templates/feed.html?v=2",
 					controller: 'feedCtrl'
 				}
 			},
@@ -315,7 +315,7 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 			url: "/musicas",
 			views: {
 				'mainContainerAppJs': {
-					templateUrl: "templates/musicas.html",
+					templateUrl: "templates/musicas.html?v=3",
 					controller: 'musicasCtrl'
 				}
 			},
@@ -327,7 +327,7 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 			url: "/tvSarados/{catId}/{post}",
 			views: {
 				'mainContainerAppJs': {
-					templateUrl: "templates/tvSarados.html",
+					templateUrl: "templates/tvSarados.html?v=3",
 					controller: 'tvSaradosCtrl'
 				}
 			},
@@ -339,7 +339,7 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 			url: "/liturgiaDiaria",
 			views: {
 				'mainContainerAppJs': {
-					templateUrl: "templates/liturgiaDiaria.html",
+					templateUrl: "templates/liturgiaDiaria.html?v=2",
 					controller: 'liturgiaDiariaCtrl'
 				}
 			},
@@ -351,7 +351,7 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 			url: "/escolaJs",
 			views: {
 				'mainContainerAppJs': {
-					//templateUrl: "templates/liturgiaDiaria.html",
+					//templateUrl: "templates/liturgiaDiaria.html?v=2",
 					controller: 'escolaJsCtrl'
 				}
 			},
@@ -362,7 +362,7 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 			url: "/posts/{pageTitle}/{catId}/{post}/{listType}",
 			views: {
 				'mainContainerAppJs': {
-					templateUrl: "templates/posts.html",
+					templateUrl: "templates/posts.html?v=2",
 					controller: 'postsCtrl'
 				}
 			},
@@ -407,7 +407,7 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 			url: "/frasesSantos",
 			views: {
 				'mainContainerAppJs': {
-					templateUrl: "templates/frasesSantos.html",
+					templateUrl: "templates/frasesSantos.html?v=2",
 					controller: 'frasesSantosCtrl'
 				}
 			},
@@ -418,7 +418,7 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 			url: "/frasesSantos/{idSanto}",
 			views: {
 				'mainContainerAppJs': {
-					templateUrl: "templates/frasesSantos.html",
+					templateUrl: "templates/frasesSantos.html?v=2",
 					controller: 'frasesSantosCtrl'
 				}
 			},
@@ -429,7 +429,7 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 			url: "/santoDoDia",
 			views: {
 				'mainContainerAppJs': {
-					templateUrl: "templates/santoDoDia.html",
+					templateUrl: "templates/santoDoDia.html?v=3",
 					controller: 'santoDoDiaCtrl'
 				}
 			},
@@ -491,7 +491,7 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 				}
 			},
 			data: {
-				authenticate: false
+				authenticate: true
 			}
 		});
 
@@ -1200,8 +1200,9 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 				});
 			}
 
-			// Rotas de evangelização e leitura pública (Frases dos Santos, Orações, Santo do Dia, Painel Admin, Criação de Conta)
-			var rotasAbertas = ['login', 'criarconta', 'app.editarConta', 'app.painelAdmin', 'app.frasesSantos', 'app.frasesSantosDetalhe', 'app.santoDoDia', 'app.posts', 'app.canais', 'app.feed', 'app.calendario', 'app.chat'];
+			// Rotas de evangelização e leitura pública (Frases dos Santos, Orações, Santo do Dia, Criação de Conta)
+			// O Painel Admin NÃO é rota aberta: exige sessão ativa.
+			var rotasAbertas = ['login', 'criarconta', 'app.editarConta', 'app.frasesSantos', 'app.frasesSantosDetalhe', 'app.santoDoDia', 'app.posts', 'app.canais', 'app.feed', 'app.calendario', 'app.chat'];
 			if (!isCadastrado && rotasAbertas.indexOf(toState.name) === -1) {
 				event.preventDefault();
 				$state.go('login');
@@ -1231,7 +1232,7 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 		});
 
 		if (toState.data && toState.data.authenticate) {
-			if (toState.name !== 'app.editarConta' && toState.name !== 'app.painelAdmin') {
+			if (toState.name !== 'app.editarConta') {
 				if (jsUser.isLogged() == false && !isCadastrado) {
 					event.preventDefault();
 					$rootScope.checkUserRegister();
@@ -1320,6 +1321,56 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 			}, 700);
 		} else {
 			window.open('https://www.instagram.com/', '_blank');
+		}
+	};
+
+	// Auxiliar genérico de compartilhamento (um botão "Compartilhar" no app todo):
+	// abre a folha nativa do sistema (WhatsApp, Status do WhatsApp, Instagram,
+	// baixar/salvar e demais apps). Uso: $rootScope.compartilharConteudo({title, text, url, imagem})
+	$rootScope.compartilharConteudo = function(opcoes) {
+		var dados = {
+			title: (opcoes && opcoes.title) || 'Jovens Sarados',
+			text: (opcoes && opcoes.text) || '',
+			url: (opcoes && opcoes.url) || (window.location ? window.location.origin : '')
+		};
+		var texto = dados.text;
+		var tentarCompartilhar = function(dadosFinais) {
+			if (navigator && navigator.share) {
+				navigator.share(dadosFinais).catch(function(err) {
+					if (err && err.name !== 'AbortError') { $rootScope.copiarTextoCompartilhar(texto); }
+				});
+			} else {
+				$rootScope.copiarTextoCompartilhar(texto);
+			}
+		};
+		var img = opcoes && opcoes.imagem;
+		if (img && navigator && navigator.canShare) {
+			fetch(img).then(function(resp) { return resp.blob(); }).then(function(blob) {
+				try {
+					var arquivo = new File([blob], 'jovens-sarados.jpg', { type: blob.type || 'image/jpeg' });
+					if (navigator.canShare({ files: [arquivo] })) {
+						dados.files = [arquivo];
+					}
+				} catch (e) {}
+				tentarCompartilhar(dados);
+			}).catch(function() { tentarCompartilhar(dados); });
+		} else {
+			tentarCompartilhar(dados);
+		}
+	};
+
+	// Alternativa quando o aparelho não tem folha de compartilhamento: copia o texto
+	$rootScope.copiarTextoCompartilhar = function(texto) {
+		var mostrarAviso = function() {
+			$ionicPopup.alert({
+				title: 'Texto copiado!',
+				template: '<div style="text-align: center;"><p style="margin-top: 10px; font-weight: 700; font-size: 14px;">O conteúdo foi copiado.</p><p style="font-size: 12px; color: #64748B;">Agora é só colar no WhatsApp, no Instagram ou onde você quiser.</p></div>'
+			});
+		};
+		if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
+			navigator.clipboard.writeText(texto).then(mostrarAviso).catch(mostrarAviso);
+		} else {
+			mostrarAviso();
 		}
 	};
 
