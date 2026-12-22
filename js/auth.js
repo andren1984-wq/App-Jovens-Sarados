@@ -161,7 +161,7 @@
 			'auth/network-request-failed': 'Sem conexão. Verifique a internet e tente de novo.',
 			'auth/operation-not-allowed': 'Login por e-mail/senha ainda não foi habilitado no Firebase. Avise a coordenação.'
 		};
-		return msgs[code] || 'Não foi possível entrar agora. Tente novamente.';
+		return msgs[code] || ('Não foi possível entrar agora. Tente novamente.' + (code ? ' (' + code + ')' : (err && err.message ? ' (' + err.message + ')' : '')));
 	}
 
 	function requireAuth() {
@@ -188,7 +188,9 @@
 			return auth.signInWithEmailAndPassword(
 				(email || '').trim().toLowerCase(), senha || ''
 			).then(function (cred) {
-				return loadProfile(cred.user);
+				return loadProfile(cred.user).catch(function () {
+					return profileFromRecord(cred.user.uid, cred.user.email, { role: 'membro' });
+				});
 			}).then(function (profile) {
 				cacheProfile(profile);
 				return profile;
@@ -218,7 +220,7 @@
 				});
 				return user.getIdToken().then(function (t) {
 					idToken = t;
-					return rest('/membros/' + encodeURIComponent(user.uid), 'PUT', p);
+					return rest('/membros/' + encodeURIComponent(user.uid), 'PUT', p).catch(function () { return null; });
 				}).then(function () {
 					if (user.sendEmailVerification) user.sendEmailVerification().catch(function () {});
 					cacheProfile(p);
