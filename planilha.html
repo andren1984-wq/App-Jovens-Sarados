@@ -1,21 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <script>
-        // Trava de sessão admin (mesma checagem do painel): sem admin logado,
-        // a planilha não carrega nem busca dados — volta para o login do app.
-        (function () {
-            var autorizado = false;
-            try {
-                var adm = JSON.parse(window.localStorage.getItem('js_admin_auth_v1') || 'null');
-                autorizado = !!(adm && adm.isAdmin === true);
-            } catch (e) { autorizado = false; }
-            if (!autorizado) {
-                window.location.replace('index.html#/login');
-                throw new Error('Acesso restrito: sessão admin necessária.');
-            }
-        })();
-    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="js/firebase-config.js?v=1"></script>
+    <script src="js/auth.js?v=1"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Planilha Oficial de Membros JS Brasil 2026 - Google Planilhas</title>
@@ -171,43 +160,36 @@
         var listaAtual = [];
 
         function carregarDados() {
-            var fbUrl = 'https://jovens-sarados-app-default-rtdb.firebaseio.com/membros.json?_t=' + Date.now();
-            fetch(fbUrl)
-                .then(function(res) { return res.json(); })
-                .then(function(data) {
-                    var list = [];
-                    if (data) {
-                        if (Array.isArray(data)) {
-                            list = data.filter(Boolean);
-                        } else if (typeof data === 'object') {
-                            for (var k in data) {
-                                if (data.hasOwnProperty(k) && data[k]) {
-                                    var item = data[k];
-                                    if (!item.id) item.id = k;
-                                    list.push(item);
-                                }
-                            }
+            // Só admin autenticado (Firebase Auth + role admin); a leitura
+            // vai com o token e as regras do RTDB negam para os demais.
+            window.JSAuth.ready.then(function () {
+                if (!window.JSAuth.isAdmin()) {
+                    window.location.replace('index.html#/login');
+                    return null;
+                }
+                return window.JSAuth.rest('/membros');
+            }).then(function (data) {
+                if (!data) { listaAtual = []; renderizarTabela(); return; }
+                var list = [];
+                if (Array.isArray(data)) {
+                    list = data.filter(Boolean);
+                } else if (typeof data === 'object') {
+                    for (var k in data) {
+                        if (data.hasOwnProperty(k) && data[k]) {
+                            var item = data[k];
+                            if (!item.id) item.id = k;
+                            delete item.senha; delete item.password;
+                            list.push(item);
                         }
                     }
-                    if (!list.length) {
-                        try {
-                            var localRaw = localStorage.getItem('js_admin_membros_db');
-                            if (localRaw) list = JSON.parse(localRaw) || [];
-                        } catch(e) {}
-                    }
-                    listaAtual = list;
-                    renderizarTabela();
-                })
-                .catch(function(err) {
-                    console.log('Firebase fallback to local', err);
-                    try {
-                        var localRaw = localStorage.getItem('js_admin_membros_db');
-                        listaAtual = localRaw ? (JSON.parse(localRaw) || []) : [];
-                    } catch(e) {
-                        listaAtual = [];
-                    }
-                    renderizarTabela();
-                });
+                }
+                listaAtual = list;
+                renderizarTabela();
+            }).catch(function () {
+                listaAtual = [];
+                renderizarTabela();
+                document.getElementById('totalCounterLabel').innerText = 'Sem acesso aos membros. Faça login como administrador.';
+            });
         }
 
         function renderizarTabela() {

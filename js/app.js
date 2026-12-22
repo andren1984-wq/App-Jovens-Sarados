@@ -36,11 +36,31 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 		}, {
 			nome: 'Orações',
 			'icone': 'ion-ios-flame',
+			'desc': 'Biblioteca, playlist de orações e lembrete diário',
 			'acao': {
 				'type': '$state.go',
-				data: ['app.posts', {catId: 'oracoes', pageTitle: 'Orações'}],
-				pageTitle: 'Orações'
+				data: ['app.oracoes']
 			}
+		}, {
+			nome: 'Hoje na minha missão',
+			'icone': 'ion-ios-calendar',
+			'desc': 'Seu dia: santo, eventos e agenda pessoal',
+			'acao': { 'type': '$state.go', data: ['app.hoje'] }
+		}, {
+			nome: 'Terço Interativo',
+			'icone': 'ion-record',
+			'desc': 'Conta a conta, com os mistérios do dia',
+			'acao': { 'type': '$state.go', data: ['app.terco'] }
+		}, {
+			nome: 'Novenas',
+			'icone': 'ion-ios-heart',
+			'desc': 'Novenas guiadas dos nossos patronos',
+			'acao': { 'type': '$state.go', data: ['app.novenas'] }
+		}, {
+			nome: 'Quiz Jovens Sarados',
+			'icone': 'ion-help-circled',
+			'desc': 'Perguntas, níveis e ranking da comunidade',
+			'acao': { 'type': '$state.go', data: ['app.quiz'] }
 		}, {
 			nome: 'Pedido de Oração',
 			'icone': 'ion-ios-people',
@@ -139,6 +159,15 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 
 	$httpProvider.interceptors.push(function($rootScope) {
 		return {
+			request: function(config) {
+				if (config && config.url && config.url.indexOf('firebaseio.com') !== -1 &&
+					window.JSAuth && window.JSAuth.token() &&
+					config.url.indexOf('auth=') === -1) {
+					config.url += (config.url.indexOf('?') === -1 ? '?' : '&') +
+						'auth=' + encodeURIComponent(window.JSAuth.token());
+				}
+				return config;
+			},
 			response: function(r) {
 
 				if (r && r.config && r.config.url && r.config.url == CONF.webServiceUrl) {
@@ -327,7 +356,7 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 			url: "/tvSarados/{catId}/{post}",
 			views: {
 				'mainContainerAppJs': {
-					templateUrl: "templates/tvSarados.html?v=3",
+					templateUrl: "templates/tvSarados.html?v=4",
 					controller: 'tvSaradosCtrl'
 				}
 			},
@@ -525,6 +554,18 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 		if (typeof(G.vars[i]) == 'undefined') {
 			G.vars[i] = G.__appVarsDefault[i];
 		}
+	}
+	// Canais novos da 1.0 entram também para quem já tem a lista salva;
+	// o canal Orações passa a abrir a tela nova (biblioteca/playlist).
+	if (Array.isArray(G.vars.canais)) {
+		var nomesExistentes = {};
+		G.vars.canais.forEach(function(c) {
+			nomesExistentes[c.nome] = c;
+			if (c.nome === 'Orações') c.acao = { type: '$state.go', data: ['app.oracoes'] };
+		});
+		G.__appVarsDefault.canais.forEach(function(c) {
+			if (!nomesExistentes[c.nome]) G.vars.canais.push(c);
+		});
 	}
 	////////////////////////////////////////////////////////////
 	// END START VARS
@@ -727,16 +768,7 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 	};
 
 	$rootScope.isUserAdminMaster = function() {
-		if ($rootScope.isAdmin || $rootScope.userIsAdmin || $rootScope.isMaster) return true;
-		try {
-			var u = JSON.parse(window.localStorage.getItem('js_user_profile_v1') || '{}');
-			if (u && (u.isAdmin || (u.email && u.email.toLowerCase() === 'andre.n1984@gmail.com'))) return true;
-		} catch(e) {}
-		try {
-			var s = JSON.parse(window.localStorage.getItem('js_user_session') || '{}');
-			if (s && (s.isAdmin || (s.email && s.email.toLowerCase() === 'andre.n1984@gmail.com'))) return true;
-		} catch(e) {}
-		return false;
+		return !!(window.JSAuth && window.JSAuth.isAdmin());
 	};
 
 
@@ -829,69 +861,20 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 	};
 
 	$rootScope.abrirDiarioAdmin = function() {
+		if (!(window.JSAuth && window.JSAuth.isAdmin())) {
+			alert('Faça login como administrador para acessar.');
+			$state.go('login');
+			return;
+		}
 		$rootScope.membroPedrinhasInspecionado = null;
-		try {
-			var admRaw = window.localStorage.getItem('js_admin_auth_v1');
-			if (admRaw) {
-				var adm = JSON.parse(admRaw);
-				window.localStorage.setItem('js_user_profile_v1', JSON.stringify(adm));
-				window.localStorage.setItem('jsUser', JSON.stringify(adm));
-				window.localStorage.setItem('js_user_session', JSON.stringify(adm));
-			} else {
-				var defaultAdmin = {
-					id: 'admin-master',
-					nome: 'André Pereira do Nascimento (Admin)',
-					email: 'andre.n1984@gmail.com',
-					telefone: '(11) 98765-4321',
-					cadastrado: true,
-					isCadastrado: true,
-					isAdmin: true
-				};
-				window.localStorage.setItem('js_admin_auth_v1', JSON.stringify(defaultAdmin));
-				window.localStorage.setItem('js_user_profile_v1', JSON.stringify(defaultAdmin));
-				window.localStorage.setItem('jsUser', JSON.stringify(defaultAdmin));
-				window.localStorage.setItem('js_user_session', JSON.stringify(defaultAdmin));
-			}
-		} catch(e) {}
 		$state.go('app.diarioBiblico', {}, { reload: true });
 	};
 
-	$rootScope.alternarPerfilTeste = function(modo) {
-		if (modo === 'admin') {
-			var adminUser = {
-				id: 'admin-master',
-				nome: 'André Pereira do Nascimento (Admin)',
-				email: 'andre.n1984@gmail.com',
-				telefone: '(11) 98765-4321',
-				cadastrado: true,
-				isCadastrado: true,
-				isAdmin: true
-			};
-			window.localStorage.setItem('js_admin_auth_v1', JSON.stringify(adminUser));
-			window.localStorage.setItem('js_user_profile_v1', JSON.stringify(adminUser));
-			window.localStorage.setItem('jsUser', JSON.stringify(adminUser));
-			window.localStorage.setItem('js_user_session', JSON.stringify(adminUser));
-			$rootScope.isAdmin = true;
-			$rootScope.membroPedrinhasInspecionado = null;
-			$state.go('app.painelAdmin', {}, { reload: true });
-		} else if (modo === 'colaborador') {
-			var colabUser = {
-				id: 'user-adriana',
-				nome: 'Adriana Silva (Colaboradora)',
-				email: 'adriana@teste.com',
-				celular: '(11) 99999-8888',
-				cadastrado: true,
-				isCadastrado: true,
-				isAdmin: false
-			};
-			window.localStorage.removeItem('js_admin_auth_v1');
-			window.localStorage.setItem('js_user_profile_v1', JSON.stringify(colabUser));
-			window.localStorage.setItem('jsUser', JSON.stringify(colabUser));
-			window.localStorage.setItem('js_user_session', JSON.stringify(colabUser));
-			$rootScope.isAdmin = false;
-			$rootScope.membroPedrinhasInspecionado = null;
-			$state.go('app.diarioBiblico', {}, { reload: true });
-		}
+	// Alternar perfil de teste foi removido: ninguém vira admin/colaborador
+	// sem login real (era um atalho que gravava sessão falsa no aparelho).
+	$rootScope.alternarPerfilTeste = function() {
+		alert('Use o login com sua conta real.');
+		$state.go('login');
 	};
 
 	$rootScope.getPrimeiroNome = function() {
@@ -911,48 +894,26 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 	};
 
 	$rootScope.isAdminUser = function() {
-		var u = null;
+		if (window.JSAuth && window.JSAuth.isAdmin()) return true;
 		try {
-			if (typeof window !== 'undefined' && window.localStorage) {
-				var raw = window.localStorage.getItem('js_user_profile_v1') || window.localStorage.getItem('jsUser');
-				if (raw) u = JSON.parse(raw);
-			}
-		} catch(e) {}
-		if (!u && typeof jsUser !== 'undefined' && jsUser && typeof jsUser.getUser === 'function') {
-			u = jsUser.getUser();
-		}
-		if (!u) return false;
-		var email = (u.email || '').toLowerCase().trim();
-		// Apenas o Administrador Geral tem acesso à área administrativa (contas normais/testes são estritamente isoladas)
-		var ehAdminAutorizado = (email === 'andre.n1984@gmail.com' || email === 'admin') && (u.isAdmin === true);
-		return !!ehAdminAutorizado;
-	};
-
-	$rootScope.isLoggedIn = function() {
-		try {
-			if ($rootScope.isAdminUser && $rootScope.isAdminUser()) return true;
-			if (typeof jsUser !== 'undefined' && jsUser && typeof jsUser.isLogged === 'function' && jsUser.isLogged()) return true;
-			if (typeof window !== 'undefined' && window.localStorage) {
-				var adm = window.localStorage.getItem('js_admin_auth_v1');
-				if (adm) return true;
-				var prof = window.localStorage.getItem('js_user_profile_v1');
-				if (prof) {
-					var p = JSON.parse(prof);
-					if (p && (p.email || p.nome || p.cadastrado)) return true;
-				}
+			var uid = window.localStorage.getItem('js_auth_uid');
+			var raw = window.localStorage.getItem('js_user_profile_v1');
+			if (uid && raw) {
+				var u = JSON.parse(raw);
+				return !!(u && u.uid === uid && u.role === 'admin');
 			}
 		} catch(e) {}
 		return false;
 	};
 
+	$rootScope.isLoggedIn = function() {
+		if (window.JSAuth && window.JSAuth.isLoggedIn()) return true;
+		try { return !!window.localStorage.getItem('js_auth_uid'); } catch(e) { return false; }
+	};
+
 	$rootScope.checkUserRegister = function() {
-		if (typeof $rootScope.isMasterLogado === 'function' && $rootScope.isMasterLogado()) return;
-		try {
-			var p = JSON.parse(window.localStorage.getItem('js_user_profile_v1') || '{}');
-			if (p && (p.cadastrado || p.isCadastrado || p.email)) return;
-			var adm = JSON.parse(window.localStorage.getItem('js_admin_auth_v1') || '{}');
-			if (adm && adm.isAdmin) return;
-		} catch(e) {}
+		if (window.JSAuth && window.JSAuth.isLoggedIn()) return;
+		try { if (window.localStorage.getItem('js_auth_uid')) return; } catch(e) {}
 
 		if (jsUser.isLogged() == false) {			
 			var confirmPopup = $ionicPopup.confirm({		
@@ -1174,35 +1135,19 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 	$rootScope.$on("$stateChangeStart", function(event, toState, toParams, fromState, fromParams) { 
 
 		// Verificação obrigatória de cadastro de novos membros ou administrador
-		var profileRaw = window.localStorage.getItem('js_user_profile_v1');
-		var adminRaw = window.localStorage.getItem('js_admin_auth_v1');
+		// Cadastro de verdade = conta Firebase Auth (uid em cache até o
+		// onAuthStateChanged confirmar; sessão inválida é limpa pelo JSAuth).
 		var isCadastrado = false;
-		try {
-			if (profileRaw) {
-				var pObj = JSON.parse(profileRaw);
-				if (pObj && (pObj.cadastrado === true || pObj.isCadastrado === true) && pObj.email) {
-					isCadastrado = true;
-				}
-			}
-			if (!isCadastrado && adminRaw) {
-				var aObj = JSON.parse(adminRaw);
-				if (aObj && aObj.isAdmin === true) {
-					isCadastrado = true;
-				}
-			}
-		} catch(e) {}
+		try { isCadastrado = !!window.localStorage.getItem('js_auth_uid'); } catch(e) {}
+		if (window.JSAuth && window.JSAuth.isLoggedIn()) isCadastrado = true;
 
 		$ionicPlatform.ready(function() {
 
-			if(!jsUser.getUser()) {
-				webService.call({op: 'registerUser'}).then(function(r){				
-					var setUser = jsUser.setUser(r.data);
-				});
-			}
+			// Navegar sem conta NÃO cria perfil nem grava membro vazio.
 
 			// Rotas de evangelização e leitura pública (Frases dos Santos, Orações, Santo do Dia, Criação de Conta)
 			// O Painel Admin NÃO é rota aberta: exige sessão ativa.
-			var rotasAbertas = ['login', 'criarconta', 'app.editarConta', 'app.frasesSantos', 'app.frasesSantosDetalhe', 'app.santoDoDia', 'app.posts', 'app.canais', 'app.feed', 'app.calendario', 'app.chat'];
+			var rotasAbertas = ['login', 'criarconta', 'app.editarConta', 'app.frasesSantos', 'app.frasesSantosDetalhe', 'app.santoDoDia', 'app.posts', 'app.canais', 'app.feed', 'app.calendario'];
 			if (!isCadastrado && rotasAbertas.indexOf(toState.name) === -1) {
 				event.preventDefault();
 				$state.go('login');

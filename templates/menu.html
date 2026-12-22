@@ -86,6 +86,12 @@
 						<ion-item class="item-icon-left" nav-direction="back" menu-close ng-if="$root.isAdminUser()" href="#/app/painelAdmin" style="background: rgba(0, 60, 255, 0.05); border-left: 3px solid #003CFF;">
 							<i class="icon ion-locked" style="color: #003CFF;"></i><h2 class="menu-text" style="color: #003CFF; font-weight: 800;">Painel do Administrador</h2>
 						</ion-item>
+						<div class="js-fonte-botoes">
+							<span class="js-fonte-rotulo">Tamanho da letra</span>
+							<button type="button" data-fonte="normal" style="font-size:13px" onclick="JSFonte.definir('normal')">A</button>
+							<button type="button" data-fonte="grande" style="font-size:16px" onclick="JSFonte.definir('grande')">A+</button>
+							<button type="button" data-fonte="maior" style="font-size:19px" onclick="JSFonte.definir('maior')">A++</button>
+						</div>
 						<ion-item ng-if="G.user.noRegistered != true" ng-controller="AppCtrl" class="item-icon-left" menu-close href="#" ng-click="showConfirmLogOut()">
 							<i class="icon ion-log-out"></i>
 							<h2 class="menu-text">Sair</h2>

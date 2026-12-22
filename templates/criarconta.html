@@ -23,7 +23,7 @@
 
 				<label class="item item-input item-stacked-label">
 					<span class="input-label">Senha</span>
-					<input type="text" name="senha" placeholder="Digite sua senha (mínimo de 6 caracteres)" ng-minlength="6" required ng-model="formData.senha">
+					<input type="password" name="senha" placeholder="Digite sua senha (mínimo de 6 caracteres)" ng-minlength="6" required ng-model="formData.senha">
 					<div ng-messages="userForm.senha.$error">
 						<div class="error" ng-message="minlength,required"><i class="ion-alert"></i>A senha deve ter o mínimo de 6 caracteres</div>
 					</div>

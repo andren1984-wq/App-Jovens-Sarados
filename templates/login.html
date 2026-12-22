@@ -129,7 +129,7 @@
 
 		</div>
 
-		<!-- MODAL: RECUPERAÇÃO DE SENHA COM CÓDIGO JS12345 -->
+		<!-- MODAL: RECUPERAÇÃO DE SENHA POR LINK (FIREBASE AUTH) -->
 		<div ng-if="modalEsqueceuSenhaAberto"
 			 data-tap-disabled="true"
 			 style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 999999; background: rgba(8, 13, 56, 0.85); display: flex; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(4px);">
@@ -148,7 +148,7 @@
 				<!-- ETAPA 1: Digitar E-mail -->
 				<div ng-if="etapaRecuperacao === 1">
 					<p style="font-size: 12.5px; color: #64748B; margin: 0 0 16px 0; font-family: 'Inter', sans-serif; line-height: 1.45;">
-						Informe o seu e-mail cadastrado. Um código provisório de recuperação será enviado para validação da sua conta.
+						Informe o seu e-mail cadastrado. Enviaremos um link seguro para você criar uma nova senha.
 					</p>
 
 					<div style="margin-bottom: 16px;">
@@ -164,64 +164,16 @@
 					<button type="button" 
 							ng-click="solicitarCodigoRecuperacao()" 
 							style="width: 100%; background: #003CFF; color: #FFF; border: none; padding: 12px; border-radius: 12px; font-family: 'Montserrat', sans-serif; font-size: 12.5px; font-weight: 800; text-transform: uppercase; cursor: pointer;">
-						Enviar Código de Recuperação
+						Enviar Link de Recuperação
 					</button>
 				</div>
 
-				<!-- ETAPA 2: Digitar Código (Padrão: JS12345) -->
+				<!-- ETAPA 2: Link enviado -->
 				<div ng-if="etapaRecuperacao === 2">
-					<div style="background: #EFF6FF; border: 1px solid #BFDBFE; color: #1D4ED8; padding: 10px; border-radius: 10px; font-size: 11.5px; margin-bottom: 14px; font-family: 'Inter', sans-serif;">
-						✉️ Enviamos o código de segurança para <strong>{{recuperacao.email}}</strong>. Digite o código recebido abaixo:
+					<div style="background: #EFF6FF; border: 1px solid #BFDBFE; color: #1D4ED8; padding: 12px; border-radius: 10px; font-size: 12.5px; margin-bottom: 14px; font-family: 'Inter', sans-serif; line-height: 1.5;">
+						✉️ Se <strong>{{recuperacao.email}}</strong> tiver conta, um link para criar nova senha foi enviado. Confira a caixa de entrada e o spam, abra o link e depois volte para fazer login.
 					</div>
-
-					<div style="margin-bottom: 16px;">
-						<label style="display: block; font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 800; color: #101650; margin-bottom: 5px; text-transform: uppercase;">
-							Código Provisório Recebido
-						</label>
-						<input type="text" 
-							   ng-model="recuperacao.codigo" 
-							   placeholder="Ex: JS12345" 
-							   style="width: 100%; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 12px; font-family: 'Montserrat', sans-serif; font-size: 16px; font-weight: 800; text-align: center; letter-spacing: 2px; outline: none; box-sizing: border-box; background: #F8FAFC;">
-					</div>
-
-					<button type="button" 
-							ng-click="validarCodigoRecuperacao()" 
-							style="width: 100%; background: #003CFF; color: #FFF; border: none; padding: 12px; border-radius: 12px; font-family: 'Montserrat', sans-serif; font-size: 12.5px; font-weight: 800; text-transform: uppercase; cursor: pointer;">
-						Validar Código
-					</button>
-				</div>
-
-				<!-- ETAPA 3: Redefinir Nova Senha -->
-				<div ng-if="etapaRecuperacao === 3">
-					<div style="background: #ECFDF5; border: 1px solid #A7F3D0; color: #065F46; padding: 10px; border-radius: 10px; font-size: 11.5px; margin-bottom: 14px; font-family: 'Inter', sans-serif;">
-						✅ Código confirmado com sucesso! Para sua segurança, defina agora sua nova senha pessoal:
-					</div>
-
-					<div style="margin-bottom: 12px;">
-						<label style="display: block; font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 800; color: #101650; margin-bottom: 5px; text-transform: uppercase;">
-							Nova Senha
-						</label>
-						<input type="password" 
-							   ng-model="recuperacao.novaSenha" 
-							   placeholder="Mínimo 6 caracteres" 
-							   style="width: 100%; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 11px 14px; font-family: 'Inter', sans-serif; font-size: 14px; outline: none; box-sizing: border-box; background: #F8FAFC;">
-					</div>
-
-					<div style="margin-bottom: 16px;">
-						<label style="display: block; font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 800; color: #101650; margin-bottom: 5px; text-transform: uppercase;">
-							Confirmar Nova Senha
-						</label>
-						<input type="password" 
-							   ng-model="recuperacao.confirmaSenha" 
-							   placeholder="Repita a nova senha" 
-							   style="width: 100%; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 11px 14px; font-family: 'Inter', sans-serif; font-size: 14px; outline: none; box-sizing: border-box; background: #F8FAFC;">
-					</div>
-
-					<button type="button" 
-							ng-click="salvarNovaSenhaRecuperada()" 
-							style="width: 100%; background: linear-gradient(135deg, #10B981 0%, #059669 100%); color: #FFF; border: none; padding: 12px; border-radius: 12px; font-family: 'Montserrat', sans-serif; font-size: 12.5px; font-weight: 800; text-transform: uppercase; cursor: pointer;">
-						Salvar Nova Senha e Entrar
-					</button>
+					<button type="button" ng-click="fecharEsqueceuSenha()" style="width: 100%; background: #003CFF; color: #FFF; border: none; padding: 12px; border-radius: 12px; font-family: 'Montserrat', sans-serif; font-size: 12.5px; font-weight: 800; text-transform: uppercase; cursor: pointer;">Entendi</button>
 				</div>
 
 			</div>

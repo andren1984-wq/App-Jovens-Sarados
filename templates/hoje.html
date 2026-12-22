@@ -1,0 +1,44 @@
+<ion-view view-title="Hoje na minha missão">
+<ion-nav-buttons side="left"><button menu-toggle="left" class="button button-icon icon ion-navicon"></button></ion-nav-buttons>
+<ion-content has-header="true" padding="true" class="has-subheader" style="background:#F8FAFC;">
+<div headertemplate></div>
+
+<h3 style="color:#101650;">Hoje na minha missão<span ng-if="missao"> — {{missao}}</span></h3>
+<div class="card" ng-if="santo" style="padding:14px;" ng-click="irSanto()">
+  <div style="font-size:11px;color:#64748B;text-transform:uppercase;font-weight:800;">Santo do dia</div>
+  <b style="color:#101650;font-size:16px;">{{santo.nome}}</b>
+  <div style="color:#64748B;font-size:12px;">{{santo.titulo}} • {{santo.data}} — toque para abrir</div>
+</div>
+<h4 style="color:#101650;">Próximos encontros e eventos</h4>
+<p ng-if="!eventos.length" style="color:#64748B;">Nenhum evento futuro cadastrado no app no momento.</p>
+<div class="card" ng-repeat="ev in eventos" style="padding:12px;">
+  <b>{{ev.titulo || ev.nome}}</b>
+  <div style="color:#64748B;font-size:12px;">{{ev.dataInicio | date:'dd/MM/yyyy HH:mm'}}<span ng-if="ev.local"> • {{ev.local}}</span></div>
+  <p ng-if="ev.descricao" style="font-size:13px;">{{ev.descricao}}</p>
+</div>
+<h4 style="color:#101650;">Minha agenda pessoal</h4>
+<div ng-if="!logado" class="card" style="padding:14px;">
+  <p>Faça login para adicionar seus compromissos pessoais (encontro da missão, terço em grupo, visita...). Eles ficam salvos na sua conta, só você vê.</p>
+  <button class="button button-positive" ng-click="irLogin()">Fazer login</button>
+</div>
+<div ng-if="logado">
+  <p ng-if="erro" style="color:#B45309;">{{erro}}</p>
+  <p ng-if="!agenda.length" style="color:#64748B;">Nenhum compromisso pessoal ainda. Adicione abaixo.</p>
+  <div class="card" ng-repeat="i in agenda" style="padding:12px;">
+    <b>{{i.titulo}}</b>
+    <div style="color:#64748B;font-size:12px;">{{i.data}}<span ng-if="i.horario"> às {{i.horario}}</span><span ng-if="i.local"> • {{i.local}}</span></div>
+    <p ng-if="i.nota" style="font-size:13px;">{{i.nota}}</p>
+    <button class="button button-small button-outline" ng-click="editar(i)">Editar</button>
+    <button class="button button-small button-assertive" ng-click="apagar(i)">Apagar</button>
+  </div>
+  <div class="card" style="padding:14px;">
+    <b>{{form.id ? 'Editar compromisso' : 'Novo compromisso pessoal'}}</b>
+    <label class="item item-input"><span class="input-label">Título</span><input type="text" ng-model="form.titulo" placeholder="Ex.: Encontro da missão"></label>
+    <label class="item item-input"><span class="input-label">Data</span><input type="text" ng-model="form.data" placeholder="AAAA-MM-DD"></label>
+    <label class="item item-input"><span class="input-label">Horário</span><input type="time" ng-model="form.horario"></label>
+    <label class="item item-input"><span class="input-label">Local</span><input type="text" ng-model="form.local"></label>
+    <label class="item item-input"><span class="input-label">Nota</span><input type="text" ng-model="form.nota"></label>
+    <button class="button button-block button-positive" ng-click="salvar()">Salvar na minha agenda</button>
+  </div>
+</div>
+</ion-content></ion-view>

@@ -774,3 +774,86 @@ window.JS_TV_SARADOS = [
     }
   }
 ];
+
+// ---- Busca por tema (v1.0, 21/12/2026) ----
+// Temas derivados SOMENTE dos títulos existentes (sinônimos de busca
+// equivalentes ao assunto do título). Episódio sem tema no título
+// (só data) não ganha tema inventado: continua achável pelo título/data.
+(function () {
+  function normalizar(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+  // [trecho do título normalizado, temas de busca]
+  var REGRAS = [
+    ['castidade', ['pureza', 'castidade']],
+    ['pornografia', ['pureza', 'pornografia']],
+    ['sexualidade', ['sexualidade', 'pureza']],
+    ['teologia do corpo', ['teologia do corpo', 'corpo', 'sexualidade']],
+    ['matrimonio', ['familia', 'matrimonio', 'casamento', 'vocacao']],
+    ['crises conjugais', ['familia', 'casamento', 'crise conjugal']],
+    ['aborto', ['aborto', 'vida', 'defesa da vida']],
+    ['depressao', ['depressao', 'saude mental']],
+    ['ansiedade', ['ansiedade', 'saude mental']],
+    ['luto', ['luto', 'saude mental']],
+    ['maria', ['maria', 'nossa senhora']],
+    ['nossa senhora', ['maria', 'nossa senhora']],
+    ['nao matar', ['mandamentos', 'dez mandamentos', 'vida']],
+    ['nao roubar', ['mandamentos', 'dez mandamentos']],
+    ['nao cobicar', ['mandamentos', 'dez mandamentos']],
+    ['nao pecar', ['mandamentos', 'dez mandamentos']],
+    ['virtudes', ['virtudes teologais']],
+    ['fe e ciencia', ['fe', 'ciencia']],
+    ['fe e politica', ['fe', 'politica']],
+    ['quem e esse deus', ['deus', 'fe']],
+    ['jesus', ['jesus']],
+    ['ressurreicao', ['ressurreicao', 'pascoa']],
+    ['comungar', ['eucaristia', 'comunhao', 'pascoa']],
+    ['dizimo', ['dizimo', 'contribuicao']],
+    ['quaresma', ['quaresma', 'penitencia']],
+    ['natal', ['natal']],
+    ['ano novo', ['ano novo']],
+    ['pentecostes', ['pentecostes', 'espirito santo']],
+    ['espirito santo', ['espirito santo', 'dons']],
+    ['emaus', ['emaus', 'discipulos', 'ressurreicao']],
+    ['adoracao', ['adoracao', 'escuta', 'oracao']],
+    ['universidade', ['universidade', 'servir', 'estudos']],
+    ['moda', ['moda', 'estetica']],
+    ['consumismo', ['consumismo', 'estetica']],
+    ['ideologia de genero', ['ideologia de genero', 'genero']],
+    ['feminismo', ['feminismo', 'mulher']],
+    ['masculinidade', ['masculinidade', 'homem']],
+    ['temperamentos', ['temperamentos', 'autoconhecimento']],
+    ['alegria', ['alegria']],
+    ['estilo de vida', ['estilo de vida']],
+    ['geracao salva vidas', ['salva vidas', 'vida']],
+    ['rhematerapia', ['rhematerapia']],
+    ['academia para sua alma', ['alma', 'revolucao jesus']]
+  ];
+  function temasDoEpisodio(ep) {
+    var titulo = normalizar(ep && ep.nome);
+    var temas = [];
+    REGRAS.forEach(function (r) {
+      if (titulo.indexOf(r[0]) !== -1) {
+        r[1].forEach(function (t) { if (temas.indexOf(t) === -1) temas.push(t); });
+      }
+    });
+    return temas;
+  }
+  function buscar(termo, lista) {
+    var eps = lista || window.JS_TV_SARADOS || [];
+    var tokens = normalizar(termo).split(/\s+/).filter(Boolean);
+    if (!tokens.length) return eps.slice();
+    return eps.filter(function (ep) {
+      var texto = normalizar((ep.nome || '') + ' ' + (ep.data || '') + ' ' + temasDoEpisodio(ep).join(' '));
+      return tokens.every(function (t) { return texto.indexOf(t) !== -1; });
+    });
+  }
+  function temasDisponiveis(lista) {
+    var contagem = {};
+    (lista || window.JS_TV_SARADOS || []).forEach(function (ep) {
+      temasDoEpisodio(ep).forEach(function (t) { contagem[t] = (contagem[t] || 0) + 1; });
+    });
+    return Object.keys(contagem).sort().map(function (t) { return { tema: t, total: contagem[t] }; });
+  }
+  window.JS_TV_BUSCA = { normalizar: normalizar, temasDoEpisodio: temasDoEpisodio, buscar: buscar, temasDisponiveis: temasDisponiveis };
+})();

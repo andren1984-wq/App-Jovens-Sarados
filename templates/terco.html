@@ -1,0 +1,27 @@
+<ion-view view-title="Terço Interativo">
+<ion-nav-buttons side="left"><button menu-toggle="left" class="button button-icon icon ion-navicon"></button></ion-nav-buttons>
+<ion-content has-header="true" padding="true" class="has-subheader" style="background:#F8FAFC;">
+<div headertemplate></div>
+
+<h3 style="color:#101650;">{{misterios.nome}}</h3>
+<p style="color:#64748B;font-size:12px;">Mistérios de hoje pelo dia da semana. Você pode trocar o conjunto:</p>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+  <button class="button button-small" ng-repeat="c in conjuntos"
+    ng-class="{'button-positive':misterios.id===c.id}" ng-click="trocarConjunto(c)">{{c.nome}}</button>
+</div>
+<div class="card" style="padding:18px;text-align:center;">
+  <p style="color:#64748B;">Passo {{indice+1}} de {{passos.length}}</p>
+  <h3 style="color:#101650;">{{passo().titulo}}</h3>
+  <p style="line-height:1.8;font-size:16px;">{{passo().texto}}</p>
+  <div ng-if="passo().tipo==='ave-marias'" style="font-size:28px;letter-spacing:4px;">
+    <span ng-repeat="n in [].constructor(passo().total) track by $index"
+      ng-style="{color: $index<=conta ? '#003CFF' : '#CBD5E1'}">●</span>
+    <div style="font-size:13px;color:#64748B;">Ave-Maria {{conta+1}} de {{passo().total}}</div>
+  </div>
+</div>
+<div class="button-bar">
+  <button class="button" ng-click="voltar()" ng-disabled="indice===0 && conta===0">Voltar</button>
+  <button class="button button-positive" ng-click="avancar()">{{indice===passos.length-1 && (!passo().tipo || conta>=passo().total-1) ? 'Amém' : 'Continuar'}}</button>
+</div>
+<button class="button button-block button-clear" ng-click="reiniciar()">Recomeçar o terço</button>
+</ion-content></ion-view>

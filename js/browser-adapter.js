@@ -880,8 +880,47 @@
             return {
                 call: function (r, showLoading) {
                     var op = (r && r.op) ? r.op : '';
-                    console.log('[BrowserAdapter webService.call]', op, r);
+                    console.log('[BrowserAdapter webService.call]', op); // sem logar parâmetros (podem conter senha)
                     var deferred = $q.defer();
+
+                    // Operações de autenticação são assíncronas de verdade
+                    // (Firebase Auth): tratadas fora do $timeout abaixo para
+                    // não resolver a promise antes da resposta.
+                    if (op === 'emailLogin' || op === 'registerUser' ||
+                        op === 'updateUser' || op === 'adminMembrosDelete') {
+                        var authPromise;
+                        if (op === 'emailLogin') {
+                            authPromise = window.JSAuth.login(r && r.email, r && r.senha);
+                        } else if (op === 'adminMembrosDelete') {
+                            authPromise = window.JSAuth.adminDeleteMember(r && r.id)
+                                .then(function () { return { ok: true }; });
+                        } else {
+                            var dadosUser = {};
+                            for (var dk in r) { if (dk !== 'op' && dk !== 'senha') dadosUser[dk] = r[dk]; }
+                            var authUser = window.JSAuth.currentUser();
+                            if (!authUser) {
+                                if (!r || !r.email || !r.senha) {
+                                    // Navegar sem conta não cria perfil/membro vazio.
+                                    deferred.resolve({ data: { error: true, code: 'NOT_REGISTERED', message: 'Faça login ou crie sua conta.' }, status: 200 });
+                                    return deferred.promise;
+                                }
+                                authPromise = window.JSAuth.register(r.email, r.senha, dadosUser);
+                            } else if (r && r.id && r.id !== authUser.uid && window.JSAuth.isAdmin()) {
+                                authPromise = window.JSAuth.adminSaveMember(dadosUser);
+                            } else {
+                                authPromise = window.JSAuth.saveOwnProfile(dadosUser);
+                            }
+                        }
+                        authPromise.then(function (profile) {
+                            deferred.resolve({ data: profile, status: 200 });
+                        }).catch(function (err) {
+                            deferred.resolve({
+                                data: { error: true, code: (err && err.code) || 'AUTH_ERROR', message: window.JSAuth.traduzErro(err) },
+                                status: 200
+                            });
+                        });
+                        return deferred.promise;
+                    }
 
                     $timeout(function () {
                         var responseData = {};
@@ -922,226 +961,7 @@
                                 responseData = deleteDiarioBiblicoEntry(r && r.id);
                                 break;
 
-                            case 'emailLogin':
-                            var loginEmail = (r && r.email) ? r.email.toLowerCase().trim() : '';
-                            var loginSenha = (r && r.senha) ? ('' + r.senha).trim() : '';
-
-                            // 1. Verificação Especial Administrador Master: andre.n1984@gmail.com ou admin com a senha 2026 ou 123456
-                            if (loginEmail === 'andre.n1984@gmail.com' || loginEmail === 'admin') {
-                                if (loginSenha === '2026' || loginSenha === '123456') {
-                                    responseData = {
-                                        id: "user-1792621739116",
-                                        nome: "André Pereira do Nascimento",
-                                        email: "andre.n1984@gmail.com",
-                                        senha: loginSenha,
-                                        celular: "(11) 955548760",
-                                        nascimento: "23/12/1984",
-                                        missao: "Tatuapé",
-                                        ministerio: "Comunicação Geral",
-                                        maranatha: true,
-                                        foto: "img/brand/insta-profile-logo.jpg",
-                                        isAdmin: true,
-                                        cadastrado: true,
-                                        tipo: "Administrador Geral",
-                                        token: "admin-token-" + Date.now()
-                                    };
-                                } else {
-                                    responseData = {
-                                        error: true,
-                                        code: 'WRONG_PASSWORD',
-                                        message: 'E-mail ou login errado, por favor, tente novamente ou clique em esqueceu a senha.'
-                                    };
-                                }
-                                break;
-                            }
-
-                            // 2. Busca estrita na base de cadastros (localStorage, memória e backend do servidor)
-                            var foundUser = null;
-                            try {
-                                var rawM = window.localStorage.getItem('js_admin_membros_db');
-                                if (rawM) {
-                                    var mList = JSON.parse(rawM);
-                                    for (var mi = 0; mi < mList.length; mi++) {
-                                        if (mList[mi].email && mList[mi].email.toLowerCase().trim() === loginEmail) {
-                                            foundUser = mList[mi];
-                                            break;
-                                        }
-                                    }
-                                }
-                            } catch(e) {}
-
-                            // Verifica na nuvem (Firebase RTDB) em tempo real caso ainda não esteja em cache local
-                            if (!foundUser) {
-                                try {
-                                    var xhr = new XMLHttpRequest();
-                                    xhr.open('GET', 'https://jovens-sarados-app-default-rtdb.firebaseio.com/membros.json?_t=' + Date.now(), false);
-                                    xhr.send(null);
-                                    if (xhr.status === 200 && xhr.responseText) {
-                                        var fbResp = JSON.parse(xhr.responseText);
-                                        if (fbResp) {
-                                            if (Array.isArray(fbResp)) {
-                                                for (var si = 0; si < fbResp.length; si++) {
-                                                    if (fbResp[si] && fbResp[si].email && fbResp[si].email.toLowerCase().trim() === loginEmail) {
-                                                        foundUser = fbResp[si];
-                                                        break;
-                                                    }
-                                                }
-                                            } else if (typeof fbResp === 'object') {
-                                                for (var fbk in fbResp) {
-                                                    if (fbResp.hasOwnProperty(fbk) && fbResp[fbk]) {
-                                                        var candidate = fbResp[fbk];
-                                                        if (candidate.email && candidate.email.toLowerCase().trim() === loginEmail) {
-                                                            foundUser = candidate;
-                                                            if (!foundUser.id) foundUser.id = fbk;
-                                                            break;
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                } catch(e) {}
-                            }
-
-                            // Também verifica se o próprio usuário salvo no aparelho bate com o e-mail
-                            if (!foundUser) {
-                                try {
-                                    var savedProfileRaw = window.localStorage.getItem('js_user_profile_v1');
-                                    if (savedProfileRaw) {
-                                        var pObj = JSON.parse(savedProfileRaw);
-                                        if (pObj && pObj.email && pObj.email.toLowerCase().trim() === loginEmail) {
-                                            foundUser = pObj;
-                                        }
-                                    }
-                                } catch(e) {}
-                            }
-
-                            if (!foundUser) {
-                                // Usuário NÃO cadastrado: sem cadastro antes, ele não entra!
-                                responseData = {
-                                    error: true,
-                                    code: 'NOT_REGISTERED',
-                                    message: 'E-mail não cadastrado! Sem o cadastro antes, você não consegue acessar o aplicativo. Por favor, clique em "Criar Conta".'
-                                };
-                            } else {
-                                // Usuário cadastrado: verificar se a senha confere
-                                var senhaValida = false;
-                                if (foundUser.senha && foundUser.senha.trim() === loginSenha) {
-                                    senhaValida = true;
-                                } else if (!foundUser.senha && (loginSenha === '2026' || loginSenha.toLowerCase() === 'js12345')) {
-                                    senhaValida = true;
-                                }
-
-                                if (senhaValida) {
-                                    foundUser.cadastrado = true;
-                                    foundUser.isAdmin = (foundUser.email && foundUser.email.toLowerCase().trim() === 'andre.n1984@gmail.com');
-                                    foundUser.token = foundUser.token || ('token-' + Date.now());
-                                    responseData = foundUser;
-                                } else {
-                                    responseData = {
-                                        error: true,
-                                        code: 'WRONG_PASSWORD',
-                                        message: 'E-mail ou login errado, por favor, tente novamente ou clique em esqueceu a senha.'
-                                    };
-                                }
-                            }
-                            break;
-
-                        case 'registerUser':
-                        case 'updateUser':
-                                var missaoNome = (r && r.missaoNome) ? r.missaoNome : ((r && r.missao) ? r.missao : '');
-                                if (missaoNome && typeof missaoNome === 'object') {
-                                    missaoNome = missaoNome.nome || missaoNome.title || '';
-                                } else if (typeof missaoNome === 'number' || (!isNaN(missaoNome) && missaoNome !== '' && typeof missaoNome !== 'string')) {
-                                    var mIdNum = parseInt(missaoNome, 10);
-                                    if (typeof window !== 'undefined' && window.JS_MISSOES_DATA) {
-                                        for (var miIndex = 0; miIndex < window.JS_MISSOES_DATA.length; miIndex++) {
-                                            if (window.JS_MISSOES_DATA[miIndex].id === mIdNum) {
-                                                missaoNome = window.JS_MISSOES_DATA[miIndex].nome;
-                                                break;
-                                            }
-                                        }
-                                    }
-                                }
-
-                                var userEmailClean = (r && r.email) ? r.email.toLowerCase().trim() : '';
-                                var userUid = (r && r.id) ? r.id : ('user-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4));
-                                var ehAdminUser = (userEmailClean === 'andre.n1984@gmail.com') || Boolean(r && r.isAdmin);
-
-                                var userProfile = {
-                                    id: userUid,
-                                    nome: (r && r.nome) ? r.nome.trim() : 'Membro Jovens Sarados',
-                                    email: userEmailClean,
-                                    senha: (r && r.senha) ? r.senha : '2026',
-                                    celular: (r && (r.celular || r.telefone)) ? (r.celular || r.telefone).trim() : '',
-                                    nascimento: (r && (r.nascimento || r.dataNascimento)) ? (r.nascimento || r.dataNascimento) : '',
-                                    missao: missaoNome || 'São Paulo - SP',
-                                    ministerio: (r && r.ministerio) ? r.ministerio : (ehAdminUser ? 'Administrador' : 'Membro'),
-                                    thumb: (r && r.imagemBase64) ? r.imagemBase64 : 'img/brand/insta-profile-logo.jpg',
-                                    generalData: r && r.generalData,
-                                    cadastrado: true,
-                                    isCadastrado: true,
-                                    isAdmin: ehAdminUser,
-                                    tipo: ehAdminUser ? 'Administrador' : 'Membro',
-                                    token: 'auth-token-' + Date.now(),
-                                    dataCadastro: (r && r.dataCadastro) ? r.dataCadastro : (new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR').substring(0, 5))
-                                };
-
-                                try {
-                                    window.localStorage.setItem('js_user_profile_v1', JSON.stringify(userProfile));
-                                    localStorage.set('jsUser', userProfile);
-                                    G.user = userProfile;
-                                } catch(e) {}
-
-                                try {
-                                    var rawM = window.localStorage.getItem('js_admin_membros_db');
-                                    var mList = rawM ? JSON.parse(rawM) : [];
-                                    var existsIdx = -1;
-                                    for (var mi = 0; mi < mList.length; mi++) {
-                                        if ((userProfile.email && mList[mi].email && mList[mi].email.toLowerCase().trim() === userProfile.email) ||
-                                            (userProfile.celular && mList[mi].celular && mList[mi].celular === userProfile.celular) ||
-                                            (mList[mi].id === userProfile.id)) {
-                                            existsIdx = mi;
-                                            break;
-                                        }
-                                    }
-                                    var memberRecord = {
-                                        id: userProfile.id,
-                                        nome: userProfile.nome,
-                                        email: userProfile.email,
-                                        senha: userProfile.senha,
-                                        celular: userProfile.celular,
-                                        nascimento: userProfile.nascimento,
-                                        missao: userProfile.missao,
-                                        ministerio: userProfile.ministerio,
-                                        isAdmin: userProfile.isAdmin,
-                                        tipo: userProfile.tipo,
-                                        cadastrado: true,
-                                        dataCadastro: userProfile.dataCadastro
-                                    };
-                                    if (existsIdx >= 0) {
-                                        mList[existsIdx] = memberRecord;
-                                    } else {
-                                        mList.unshift(memberRecord);
-                                    }
-                                    window.localStorage.setItem('js_admin_membros_db', JSON.stringify(mList));
-
-                                    // Sincroniza em tempo real com o banco de dados oficial do Jovens Sarados (Firebase RTDB)
-                                    if (typeof fetch === 'function') {
-                                        fetch('https://jovens-sarados-app-default-rtdb.firebaseio.com/membros/' + encodeURIComponent(memberRecord.id) + '.json', {
-                                            method: 'PUT',
-                                            headers: { 'Content-Type': 'application/json' },
-                                            body: JSON.stringify(memberRecord)
-                                        }).catch(function(err) {
-                                            console.warn('Erro ao salvar no Firebase:', err);
-                                        });
-                                    }
-                                } catch(e) {
-                                    console.error('Erro ao salvar no banco admin:', e);
-                                }
-                                responseData = userProfile;
-                                break;
-
+                            // emailLogin/registerUser/updateUser: tratados no início do call (Firebase Auth).
                             case 'adminMembrosList':
                                 try {
                                     var rawM = window.localStorage.getItem('js_admin_membros_db');
@@ -1152,24 +972,7 @@
                                 }
                                 break;
 
-                            case 'adminMembrosDelete':
-                                try {
-                                    var rawM = window.localStorage.getItem('js_admin_membros_db');
-                                    var mList = rawM ? JSON.parse(rawM) : [];
-                                    var filtered = mList.filter(function(item) { return item.id != r.id; });
-                                    window.localStorage.setItem('js_admin_membros_db', JSON.stringify(filtered));
-                                    responseData = filtered;
-
-                                    if (r && r.id && typeof fetch === 'function') {
-                                        fetch('https://jovens-sarados-app-default-rtdb.firebaseio.com/membros/' + encodeURIComponent(r.id) + '.json', {
-                                            method: 'DELETE'
-                                        }).catch(function() {});
-                                    }
-                                } catch(e) {
-                                    responseData = [];
-                                }
-                                break;
-
+                            // adminMembrosDelete: tratado no início do call (Firebase Auth).
                             case 'pedrinhaCumprida':
                                 var pKey = r.pedrinha;
                                 var targetEmailC = (r && (r.userEmail || r.email)) ? (r.userEmail || r.email) : null;

@@ -1,0 +1,31 @@
+<ion-view view-title="Novenas">
+<ion-nav-buttons side="left"><button menu-toggle="left" class="button button-icon icon ion-navicon"></button></ion-nav-buttons>
+<ion-content has-header="true" padding="true" class="has-subheader" style="background:#F8FAFC;">
+<div headertemplate></div>
+
+<div ng-if="!aberta">
+  <p style="color:#64748B;font-size:12px;">Novenas guiadas dos nossos patronos: 9 dias, com progresso salvo neste aparelho.</p>
+  <div class="card" ng-repeat="n in novenas" style="padding:14px;" ng-click="abrir(n)">
+    <b style="color:#101650;">{{n.nome}}</b>
+    <p style="color:#64748B;font-size:12px;">{{n.fonte}}</p>
+    <p ng-if="progresso(n) && !concluida(n)" style="color:#B45309;font-weight:700;">Em andamento: dia {{diaAtual(n)}} de 9 • {{progresso(n).diasFeitos.length}} dia(s) rezado(s)</p>
+    <p ng-if="concluida(n)" style="color:#16A34A;font-weight:700;">✓ Novena concluída</p>
+  </div>
+</div>
+<div ng-if="aberta">
+  <button class="button button-small button-outline button-positive" ng-click="fechar()">← Todas as novenas</button>
+  <h3 style="color:#101650;">{{aberta.nome}}</h3>
+  <p style="line-height:1.7;"><b>Oração inicial:</b> {{aberta.oracaoInicial}}</p>
+  <button class="button button-block button-positive" ng-if="!progresso(aberta)" ng-click="comecar(aberta)">Começar hoje (dia 1)</button>
+  <p ng-if="progresso(aberta) && !concluida(aberta)" style="color:#B45309;font-weight:700;">Hoje é o dia {{diaAtual(aberta)}} da sua novena.</p>
+  <div class="card" ng-repeat="d in aberta.dias" style="padding:12px;"
+       ng-style="{'border-left': diaFeito(aberta,d.dia) ? '4px solid #16A34A' : (progresso(aberta) && diaAtual(aberta)===d.dia ? '4px solid #FF6A00' : '4px solid #E2E8F0')}">
+    <b>Dia {{d.dia}} — {{d.tema}}</b>
+    <p style="line-height:1.7;">{{d.reflexao}}</p>
+    <p style="line-height:1.7;color:#334155;">{{d.oracao}}</p>
+    <button class="button button-small" ng-class="diaFeito(aberta,d.dia) ? 'button-balanced' : 'button-outline button-positive'"
+      ng-click="marcarDia(aberta,d.dia)">{{diaFeito(aberta,d.dia) ? '✓ Rezei este dia' : 'Marcar como rezado'}}</button>
+  </div>
+  <p style="line-height:1.7;"><b>Oração final:</b> {{aberta.oracaoFinal}}</p>
+</div>
+</ion-content></ion-view>

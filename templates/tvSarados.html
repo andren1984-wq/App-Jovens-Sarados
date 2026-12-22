@@ -1,4 +1,4 @@
-﻿<ion-view view-title="TV Sarados">
+<ion-view view-title="TV Sarados">
 	<ion-nav-buttons side="left">
 		<button menu-toggle="left" class="button button-icon icon ion-navicon" style="font-size: 22px; padding: 0 4px;"></button>
 	</ion-nav-buttons>
@@ -48,9 +48,23 @@
 			<span style="font-size: 11px; font-weight: 700; color: #64748B;">Canção Nova • {{videos.length}} episódios</span>
 		</div>
 
+		<!-- Busca por tema -->
+		<div style="margin: 0 0 10px 0;">
+			<div style="display:flex; align-items:center; gap:8px; background:#fff; border:1.5px solid #E2E8F0; border-radius:12px; padding:6px 10px;">
+				<i class="icon ion-ios-search" style="color:#64748B; font-size:18px;"></i>
+				<input type="search" ng-model="buscaTv" ng-change="aplicarBuscaTv()" placeholder="Buscar por tema: pureza, família, Maria..." style="flex:1; border:none; outline:none; font-size:13.5px; background:transparent; color:#101650;">
+				<button type="button" ng-if="buscaTv" ng-click="limparBuscaTv()" style="border:none; background:#EEF2FF; color:#003CFF; font-weight:800; font-size:11.5px; border-radius:10px; padding:4px 10px;">Limpar</button>
+			</div>
+			<div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
+				<button type="button" ng-repeat="tema in temasTv" ng-click="buscarTemaTv(tema)" style="border:1.5px solid #C7D2FE; background:#fff; color:#101650; font-size:11.5px; font-weight:700; border-radius:999px; padding:4px 11px; text-transform:capitalize;">{{tema}}</button>
+			</div>
+			<p ng-if="buscaTv" style="font-size:11.5px; color:#64748B; margin:8px 0 0;">{{videosFiltrados.length}} episódio(s) para “{{buscaTv}}”, em ordem de exibição.</p>
+			<p ng-if="buscaTv && videosFiltrados.length === 0" style="font-size:13px; color:#101650; background:#FFF7ED; border:1.5px solid #FDBA74; border-radius:12px; padding:12px; margin:10px 0 0;">Nenhum episódio encontrado para “{{buscaTv}}”. Tente outro tema ou limpe a busca para ver todos os {{videos.length}} episódios.</p>
+		</div>
+
 		<!-- Lista de Episódios -->
 		<div class="list" style="margin-bottom: 30px;">
-			<div class="card video-card-item" ng-repeat="video in videos" ng-click="playVideo(video)" style="margin: 10px 0; border-radius: 14px; cursor: pointer; overflow: hidden; background: #fff; box-shadow: 0 3px 10px rgba(16, 22, 80, 0.05); transition: all 0.2s;" ng-style="selectedVideo.videoId == video.videoId ? {'border':'2px solid #003CFF', 'background':'#EEF2FF'} : {'border':'1.5px solid #E2E8F0'}">
+			<div class="card video-card-item" ng-repeat="video in videosFiltrados" ng-click="playVideo(video)" style="margin: 10px 0; border-radius: 14px; cursor: pointer; overflow: hidden; background: #fff; box-shadow: 0 3px 10px rgba(16, 22, 80, 0.05); transition: all 0.2s;" ng-style="selectedVideo.videoId == video.videoId ? {'border':'2px solid #003CFF', 'background':'#EEF2FF'} : {'border':'1.5px solid #E2E8F0'}">
 				<div class="item item-thumbnail-left" style="min-height: 90px; padding-left: 120px; border: none; background: transparent;">
 					<img ng-src="{{video.imagem.thumb}}" style="max-width: 105px; max-height: 80px; width: 105px; height: 75px; object-fit: cover; border-radius: 10px; top: 10px; left: 8px;">
 					<span ng-if="selectedVideo.videoId == video.videoId" style="font-size: 10.5px; color: #003CFF; font-weight: 800; display: block; margin-bottom: 2px;">▶ TOCANDO AGORA</span>

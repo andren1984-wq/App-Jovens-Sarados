@@ -1,4 +1,4 @@
-﻿angular.module('starter.controllers', ['ngSanitize'])
+angular.module('starter.controllers', ['ngSanitize'])
 
 
 
@@ -87,6 +87,10 @@
 			if (r) {
 
 				jsUser.logout();
+				$rootScope.isAdmin = false;
+				$rootScope.userIsAdmin = false;
+				$rootScope.isMaster = false;
+				$rootScope.user = null;
 
 				$rootScope.goState('login');				
 
@@ -130,40 +134,7 @@
 	$scope.mostrarSenhaLogin = false;
 	$scope.mostrarSenhaAdmin = false;
 
-	// Função auxiliar para efetivar login de administrador master
-	function autenticarAdminMaster(nomeAdmin, emailAdmin) {
-		var adminUser = {
-			id: 1,
-			nome: nomeAdmin || 'André Pereira do Nascimento',
-			email: emailAdmin || 'andre.n1984@gmail.com',
-			senha: '2026',
-			celular: '(11) 98765-4321',
-			missao: 'São Paulo - SP (Sede)',
-			ministerio: 'Coordenação Geral e Comunicação',
-			maranatha: true,
-			cadastrado: true,
-			foto: 'img/brand/insta-profile-logo.jpg',
-			isAdmin: true,
-			master: true,
-			token: 'admin-master-token',
-			tipo: 'Administrador Geral'
-		};
-		$ionicLoading.hide();
-		jsUser.setUser(adminUser);
-		try {
-			window.localStorage.setItem('jsUser', JSON.stringify(adminUser));
-			window.localStorage.setItem('js_user_profile_v1', JSON.stringify(adminUser));
-			window.localStorage.setItem('js_user_session', JSON.stringify(adminUser));
-		} catch(e) {}
-		$rootScope.user = adminUser;
-		$rootScope.isAdmin = true;
-		$rootScope.userIsAdmin = true;
-		$rootScope.isMaster = true;
-		$rootScope.perfilCompleto = true;
-
-		// Leva diretamente para o Painel do Administrador onde estão as pessoas cadastradas
-		$state.go('app.painelAdmin');
-	}
+	// Login de verdade: Firebase Auth via webService/JSAuth (sem senha no código).
 
 	// 1. Login com Email e Senha (Acesso à Conta / Membro Normal)
 	$scope.loginComEmailSenha = function() {
@@ -177,18 +148,8 @@
 
 		$ionicLoading.show({ template: 'Autenticando...' });
 
-		// Detecção inteligente se o administrador logar pela aba comum
-		if (email === 'andre.n1984@gmail.com' || email === 'admin') {
-			if (senha !== '2026') {
-				$ionicLoading.hide();
-				alert('E-mail ou login errado, por favor, tente novamente ou clique em esqueceu a senha.');
-				return;
-			}
-			autenticarAdminMaster('André Pereira do Nascimento', 'andre.n1984@gmail.com');
-			return;
-		}
-
-		// Autenticação de Membro normal via webService (estrito: sem cadastro antes, não entra)
+		// Autenticação via Firebase Auth (admin entra pela mesma conta;
+		// o papel vem do perfil, não do e-mail digitado).
 		// Se não for admin, limpa qualquer resquício de admin do navegador
 		try {
 			window.localStorage.removeItem('js_admin_auth_v1');
@@ -227,46 +188,29 @@
 		});
 	};
 
-	// 2. Login exclusivo do Administrador (Acesso Admin Master)
+	// 2. Login do Administrador: mesma conta Firebase Auth; só entra no
+	// painel quem tem role 'admin' no perfil (concedido por outro admin).
 	$scope.loginComoAdmin = function() {
 		var login = ($scope.adminForm.login || '').trim().toLowerCase();
 		var senha = ($scope.adminForm.senha || '').trim();
-
 		if (!login || !senha) {
-			alert('Por favor, informe o e-mail ou login do administrador e a senha.');
+			alert('Por favor, informe o e-mail do administrador e a senha.');
 			return;
 		}
-
 		$ionicLoading.show({ template: 'Validando acesso de administrador...' });
-
-		// Validação do Admin Geral Master (André ou admin / 2026)
-		if (login === 'andre.n1984@gmail.com' || login === 'admin' || login === 'coordenacao') {
-			if (senha !== '2026') {
-				$ionicLoading.hide();
-				alert('Senha de administrador incorreta. Tente novamente com a senha geral (2026).');
-				return;
-			}
-			autenticarAdminMaster('André Pereira do Nascimento', 'andre.n1984@gmail.com');
-			return;
-		}
-
-		// Checagem em outros administradores cadastrados
 		webService.call({op: 'emailLogin', email: login, senha: senha}).then(function(r) {
 			$ionicLoading.hide();
-			if (r && r.data && !r.data.error && (r.data.isAdmin || senha === '2026')) {
-				r.data.isAdmin = true;
+			if (r && r.data && !r.data.error && r.data.isAdmin) {
 				jsUser.setUser(r.data);
-				try {
-					window.localStorage.setItem('jsUser', JSON.stringify(r.data));
-					window.localStorage.setItem('js_user_profile_v1', JSON.stringify(r.data));
-					window.localStorage.setItem('js_user_session', JSON.stringify(r.data));
-				} catch(e) {}
 				$rootScope.user = r.data;
 				$rootScope.isAdmin = true;
 				$rootScope.userIsAdmin = true;
 				$state.go('app.painelAdmin');
+			} else if (r && r.data && !r.data.error) {
+				jsUser.logout();
+				alert('Esta conta não é administradora. Use o login normal de membro.');
 			} else {
-				alert('Acesso não autorizado como administrador. Verifique as credenciais ou use o login normal.');
+				alert((r && r.data && r.data.message) || 'Acesso não autorizado como administrador.');
 			}
 		}, function(err) {
 			$ionicLoading.hide();
@@ -279,15 +223,10 @@
 		$state.go('app.editarConta');
 	};
 
-	// 3. Fluxo de Recuperação de Senha com código JS12345
+	// 3. Recuperação de senha REAL: o Firebase envia o link por e-mail.
 	$scope.modalEsqueceuSenhaAberto = false;
 	$scope.etapaRecuperacao = 1;
-	$scope.recuperacao = {
-		email: '',
-		codigo: '',
-		novaSenha: '',
-		confirmaSenha: ''
-	};
+	$scope.recuperacao = { email: '', codigo: '', novaSenha: '', confirmaSenha: '' };
 
 	$scope.abrirEsqueceuSenha = function() {
 		$scope.modalEsqueceuSenhaAberto = true;
@@ -300,52 +239,28 @@
 	};
 
 	$scope.solicitarCodigoRecuperacao = function() {
-		var email = ($scope.recuperacao.email || '').trim();
+		var email = ($scope.recuperacao.email || '').trim().toLowerCase();
 		if (!email || email.indexOf('@') === -1) {
 			alert('Por favor, informe um e-mail válido.');
 			return;
 		}
-		$scope.etapaRecuperacao = 2;
-		alert('Um e-mail foi enviado para ' + email + ' com o código provisório de recuperação (JS12345).');
+		$ionicLoading.show({ template: 'Enviando e-mail de recuperação...' });
+		window.JSAuth.resetPassword(email).then(function() {
+			$ionicLoading.hide();
+			$scope.etapaRecuperacao = 2;
+			alert('Se este e-mail tiver conta, você receberá um link para criar uma nova senha. Confira sua caixa de entrada e o spam.');
+		}).catch(function(err) {
+			$ionicLoading.hide();
+			alert(window.JSAuth.traduzErro(err));
+		});
 	};
 
+	// Não há código provisório: a troca é feita pelo link do e-mail.
 	$scope.validarCodigoRecuperacao = function() {
-		var cod = ($scope.recuperacao.codigo || '').trim().toUpperCase();
-		if (cod === 'JS12345') {
-			$scope.etapaRecuperacao = 3;
-		} else {
-			alert('Código incorreto! O código padrão de verificação enviado é: JS12345');
-		}
+		alert('Abra o link enviado para o seu e-mail para criar a nova senha.');
 	};
-
 	$scope.salvarNovaSenhaRecuperada = function() {
-		var n1 = $scope.recuperacao.novaSenha || '';
-		var n2 = $scope.recuperacao.confirmaSenha || '';
-
-		if (n1.length < 6) {
-			alert('A nova senha deve ter no mínimo 6 caracteres.');
-			return;
-		}
-		if (n1 !== n2) {
-			alert('As senhas digitadas não coincidem. Digite novamente.');
-			return;
-		}
-
-		var email = $scope.recuperacao.email.toLowerCase().trim();
-		var saved = {};
-		try {
-			var l = window.localStorage.getItem('js_user_profile_v1');
-			if (l) saved = JSON.parse(l);
-		} catch(e) {}
-		saved.email = email;
-		saved.senha = n1;
-		try { window.localStorage.setItem('js_user_profile_v1', JSON.stringify(saved)); } catch(e) {}
-
-		$scope.modalEsqueceuSenhaAberto = false;
-		alert('Senha alterada com sucesso! Você já está autenticado.');
-		jsUser.setUser(saved);
-		$rootScope.perfilCompleto = true;
-		$state.go('app.feed');
+		alert('Abra o link enviado para o seu e-mail para criar a nova senha.');
 	};
 })
 
@@ -488,7 +403,7 @@
 
 
 
-		console.log(params);
+		// (sem log de parâmetros: contém a senha digitada)
 
 
 
@@ -765,8 +680,10 @@
 			alert('Por favor, informe sua Data de Nascimento.');
 			return;
 		}
-		// Missão e Ministério são opcionais para o cadastro
-		if (!d.senha || d.senha.length < 6) {
+		// Missão e Ministério são opcionais. Senha só é exigida no cadastro
+		// novo (conta Firebase Auth); logado, editar perfil não pede senha.
+		var jaLogado = !!(window.JSAuth && window.JSAuth.isLoggedIn());
+		if (!jaLogado && (!d.senha || d.senha.length < 6)) {
 			alert('Por favor, crie uma senha de acesso com no mínimo 6 caracteres.');
 			return;
 		}
@@ -789,18 +706,15 @@
 			notificacoes: d.notificacoes
 		};
 
-		if (d.email.trim().toLowerCase() === 'andre.n1984@gmail.com') {
-			payload.isAdmin = true;
-			payload.tipo = 'Administrador Geral';
-			$rootScope.isAdmin = true;
-		}
+		// Cadastro comum nunca nasce admin, nem com e-mail da coordenação.
 
 		webService.call(payload).then(function(r) {
 			$ionicLoading.hide();
-			jsUser.setUser(payload);
-			try {
-				window.localStorage.setItem('js_user_profile_v1', JSON.stringify(payload));
-			} catch(e) {}
+			if (!r || !r.data || r.data.error) {
+				alert((r && r.data && r.data.message) || 'Erro ao salvar cadastro. Tente novamente.');
+				return;
+			}
+			jsUser.setUser(r.data);
 			$rootScope.perfilCompleto = true;
 			$scope.isNovoCadastro = false;
 
@@ -1349,17 +1263,8 @@
 
 	// Carregar pedidos do mural
 	$scope.carregarPedidos = function() {
-		$http.get('/api/pedidosOracao').then(function(res) {
-			var list = [];
-			if (res.data) {
-				if (angular.isArray(res.data)) {
-					list = res.data;
-				} else if (res.data.pedidos && angular.isArray(res.data.pedidos)) {
-					list = res.data.pedidos;
-				} else if (res.data.id) {
-					list = [res.data];
-				}
-			}
+		JSData.listPedidos().then(function(list) {
+			$scope.$applyAsync(function() {
 
 			if (list && list.length >= 0) {
 				var oracoesFeitas = {};
@@ -1369,10 +1274,12 @@
 				} catch(e) {}
 
 				$scope.pedidos = list.map(function(item) {
-					item.jaRezou = !!oracoesFeitas[item.id];
+					var meuUid = (window.JSAuth && window.JSAuth.currentUser()) ? window.JSAuth.currentUser().uid : null;
+				item.jaRezou = !!oracoesFeitas[item.id] || !!(meuUid && item.rezaram && item.rezaram[meuUid]);
 					return item;
 				});
 			}
+			});
 		}).catch(function(err) {
 			console.warn('Erro ao carregar pedidos de oracao:', err);
 		});
@@ -1404,9 +1311,10 @@
 
 		$ionicLoading.show({ template: 'Enviando intenção...' });
 
-		$http.post('/api/pedidosOracao', payload).then(function(res) {
+		JSData.addPedido(payload).then(function(res) {
 			$ionicLoading.hide();
-			if (res.data && res.data.success) {
+			$scope.$applyAsync(function() {
+			if (res && res.id) {
 				$scope.novoPedido.texto = '';
 				$scope.novoPedido.anonimo = false;
 				$scope.mostrarForm = false;
@@ -1422,18 +1330,19 @@
 					template: 'Não foi possível salvar seu pedido de oração. Tente novamente.'
 				});
 			}
+			});
 		}).catch(function(err) {
 			$ionicLoading.hide();
 			$ionicPopup.alert({
 				title: 'Erro de Comunicação',
-				template: 'Não foi possível conectar ao servidor. Tente novamente.'
+				template: (err && err.message) || 'Não foi possível conectar ao servidor. Tente novamente.'
 			});
 		});
 	};
 
 	// Rezar pela intenção
 	$scope.rezarIntencao = function(p) {
-		if (!p) return;
+		if (!p || p.jaRezou) return; // uma vez por pessoa
 
 		var confirmPopup = $ionicPopup.confirm({
 			title: 'Unir-se em Oração',
@@ -1445,7 +1354,7 @@
 
 		confirmPopup.then(function(res) {
 			if (res) {
-				$http.post('/api/pedidosOracao', { action: 'rezar', id: p.id }).then(function(resp) {
+				JSData.rezarPedido(p.id).then(function(resp) {
 					p.intercessoes = (p.intercessoes || 0) + 1;
 					p.jaRezou = true;
 
@@ -1461,8 +1370,7 @@
 						template: '<div style="text-align: center;"><i class="icon ion-ios-heart" style="font-size: 40px; color: #EA580C;"></i><p style="margin: 8px 0 0; font-size: 13px;">Sua oração fortalece nosso irmão e nossa comunidade Jovens Sarados!</p></div>'
 					});
 				}).catch(function(err) {
-					p.intercessoes = (p.intercessoes || 0) + 1;
-					p.jaRezou = true;
+					$ionicPopup.alert({ title: 'Não foi possível registrar', template: (err && err.message) || 'Tente de novo em instantes.' });
 				});
 			}
 		});
@@ -1488,11 +1396,10 @@
 					return item && item.id && item.id.toString().trim() !== targetId;
 				});
 
-				// 2. Avisa o backend para remover apenas esse ID do arquivo JSON
-				$http.delete('/api/pedidosOracao?id=' + encodeURIComponent(targetId)).then(function(resp) {
-					// Backend já salvou a lista sem aquele comentário
-				}).catch(function(err) {
-					console.warn('Erro ao sincronizar exclusão com servidor:', err);
+				// 2. Remove do RTDB (só admin, pelas regras)
+				JSData.deletePedido(targetId).catch(function(err) {
+					console.warn('Erro ao excluir pedido:', err);
+					$scope.carregarPedidos();
 				});
 			}
 		});
@@ -1610,72 +1517,35 @@
 
 })
 
-.controller('contatoCtrl', function($scope, $rootScope, $stateParams, webService, CONF, $cordovaToast, $ionicHistory, $ionicPopup) {
-
-
+.controller('contatoCtrl', function($scope, $ionicPopup, $ionicHistory) {
 
 	$scope.formData = {};
 
-
-
-	$scope.submit = function(form){ 
-
-
-
-		//$toCheck = array('nome' => '%s', 'email' => '%s', 'senha' => '%s', 'imagem' => '%s', 'celular' => '%s', 'nascimento' => '%s', 'missao' => '%d', 'fezmaranatha' => '%d', 'token' => '%s');	
-
-
-
-		var params = {
-
-			op: 'contato',			
-
-			email: $scope.formData.email,
-
-			assunto: $scope.formData.assunto,
-
-			mensagem: $scope.formData.mensagem
-
-		};		
-
-
-
+	$scope.submit = function(form){
 		if(form.$invalid) {
-
-
-
 			$ionicPopup.alert({
-
-				title: 'Voc deve preencher o formulrio corretamente.',
-
+				title: 'Você deve preencher o formulário corretamente.',
 				okType: 'button-assertive'
-
 			});
-
-
-
-		} else {
-
-
-
-			webService.call(params).then(function(r){
-
-
-
-				if(window.plugins && window.plugins.toast) {
-
-					$cordovaToast.show('Contato enviado com sucesso ??', 'long', 'bottom');
-
-					$ionicHistory.goBack();
-
-				}
-
-
-
-			});
-
+			return;
 		}
-
+		JSData.sendContato({
+			email: $scope.formData.email,
+			assunto: $scope.formData.assunto,
+			mensagem: $scope.formData.mensagem
+		}).then(function() {
+			$ionicPopup.alert({
+				title: 'Mensagem enviada!',
+				template: 'Recebemos sua mensagem. A coordenação lê pela caixa de entrada do painel. Deus abençoe!',
+				okType: 'button-balanced'
+			}).then(function() { $ionicHistory.goBack(); });
+		}).catch(function(err) {
+			$ionicPopup.alert({
+				title: 'Não enviou',
+				template: (err && err.message) || 'Erro ao enviar. Tente novamente.',
+				okType: 'button-assertive'
+			});
+		});
 	};
 
 })
@@ -3196,6 +3066,17 @@
 
 
 
+	$scope.buscaTv = '';
+	$scope.videosFiltrados = [];
+	$scope.temasTv = ['pureza', 'familia', 'maria', 'mandamentos', 'saude mental', 'fe', 'vida'];
+	$scope.aplicarBuscaTv = function() {
+		$scope.videosFiltrados = (window.JS_TV_BUSCA)
+			? window.JS_TV_BUSCA.buscar($scope.buscaTv, $scope.videos || [])
+			: ($scope.videos || []);
+	};
+	$scope.buscarTemaTv = function(tema) { $scope.buscaTv = tema; $scope.aplicarBuscaTv(); };
+	$scope.limparBuscaTv = function() { $scope.buscaTv = ''; $scope.aplicarBuscaTv(); };
+
 	$scope.getVideos = function(showLoading) {
 
 		var showLoading = (typeof(showLoading) == 'boolean') ? showLoading : true;
@@ -3203,6 +3084,7 @@
 		webService.call({op: 'tvSarados'}, showLoading).then(function(r){
 
 			$scope.videos = r.data || [];
+			$scope.aplicarBuscaTv();
 
 			if ($scope.videos.length > 0 && !$scope.selectedVideo) {
 
@@ -4882,27 +4764,15 @@
 
 	atualizarEstados();
 
-	// Carrega dados atualizados da API
+	// Base local (JS_MISSOES_DATA) + RTDB por cima (admin edita no RTDB)
 	$scope.carregarMissoes = function() {
-		$http.get('/api/missoes')
-			.then(function(res) {
-				if (res && res.data && Array.isArray(res.data)) {
-					$scope.missoes = res.data;
-					atualizarEstados();
-					try {
-						localStorage.setItem('js_missoes_cache', JSON.stringify(res.data));
-					} catch(e) {}
-				}
-			})
-			.catch(function() {
-				try {
-					var cached = localStorage.getItem('js_missoes_cache');
-					if (cached) {
-						$scope.missoes = JSON.parse(cached);
-						atualizarEstados();
-					}
-				} catch(e) {}
+		var base = (typeof window !== 'undefined' && window.JS_MISSOES_DATA) ? window.JS_MISSOES_DATA : [];
+		JSData.listCatalogo('missoes', base).then(function(lista) {
+			$scope.$applyAsync(function() {
+				$scope.missoes = lista || [];
+				atualizarEstados();
 			});
+		});
 	};
 
 	$scope.carregarMissoes();
@@ -5053,43 +4923,35 @@
 		$ionicLoading.show({ template: 'Salvando missão...' });
 
 		var isNova = !m.id;
-		var action = isNova ? 'adicionarMissao' : 'editarMissao';
 
-		$http.post('/api/missoes', {
-			action: action,
-			missao: m
-		}).then(function(res) {
+		JSData.saveCatalogoItem('missoes', m).then(function(salva) {
 			$ionicLoading.hide();
-			if (isNova) {
-				$scope.missoes.unshift(m);
-			} else {
-				for (var i = 0; i < $scope.missoes.length; i++) {
-					if (String($scope.missoes[i].id) === String(m.id)) {
-						$scope.missoes[i] = m;
-						break;
+			$scope.$applyAsync(function() {
+				if (isNova) {
+					$scope.missoes.unshift(salva);
+				} else {
+					for (var i = 0; i < $scope.missoes.length; i++) {
+						if (String($scope.missoes[i].id) === String(salva.id)) {
+							$scope.missoes[i] = salva;
+							break;
+						}
 					}
 				}
-			}
-			atualizarEstados();
-			$scope.fecharModalEdicao();
-			$ionicPopup.alert({
-				title: 'Sucesso!',
-				template: 'Dados da missão salvos com sucesso!',
-				okType: 'button-balanced'
+				atualizarEstados();
+				$scope.fecharModalEdicao();
+				$ionicPopup.alert({
+					title: 'Sucesso!',
+					template: 'Dados da missão salvos com sucesso!',
+					okType: 'button-balanced'
+				});
 			});
-		}).catch(function() {
+		}).catch(function(err) {
 			$ionicLoading.hide();
-			if (isNova) {
-				$scope.missoes.unshift(m);
-			} else {
-				for (var i = 0; i < $scope.missoes.length; i++) {
-					if (String($scope.missoes[i].id) === String(m.id)) {
-						$scope.missoes[i] = m;
-						break;
-					}
-				}
-			}
-			$scope.fecharModalEdicao();
+			$ionicPopup.alert({
+				title: 'Não salvou',
+				template: (err && err.message) || 'Erro ao salvar a missão. Tente novamente.',
+				okType: 'button-assertive'
+			});
 		});
 	};
 
@@ -5103,58 +4965,37 @@
 		}).then(function(res) {
 			if (!res) return;
 
-			$http.post('/api/missoes', {
-				action: 'excluirMissao',
-				missaoId: m.id
-			}).then(function() {
-				var idx = $scope.missoes.indexOf(m);
-				if (idx !== -1) {
-					$scope.missoes.splice(idx, 1);
-					atualizarEstados();
-				}
+			JSData.deleteCatalogoItem('missoes', m.id).then(function() {
+				$scope.$applyAsync(function() {
+					var idx = $scope.missoes.indexOf(m);
+					if (idx !== -1) {
+						$scope.missoes.splice(idx, 1);
+						atualizarEstados();
+					}
+					$ionicPopup.alert({
+						title: 'Removida',
+						template: 'Missão removida com sucesso.',
+						okType: 'button-balanced'
+					});
+				});
+			}).catch(function(err) {
 				$ionicPopup.alert({
-					title: 'Removida',
-					template: 'Missão removida com sucesso.',
-					okType: 'button-balanced'
+					title: 'Não removeu',
+					template: (err && err.message) || 'Erro ao remover a missão.',
+					okType: 'button-assertive'
 				});
 			});
 		});
 	};
 
-	// Sincronização sob comando do Administrador
+	// Sem servidor de planilha: recarrega base local + RTDB.
+	// Importar a planilha oficial de novo é decisão/processo da coordenação.
 	$scope.sincronizarPlanilhaConfirm = function() {
-		$ionicPopup.confirm({
-			title: 'Atualizar da Planilha',
-			template: 'Deseja sincronizar as missões a partir da planilha oficial agora?',
-			okText: 'Atualizar Agora',
-			okType: 'button-positive',
-			cancelText: 'Cancelar'
-		}).then(function(res) {
-			if (!res) return;
-
-			$ionicLoading.show({ template: 'Sincronizando dados da planilha...' });
-
-			$http.post('/api/missoes', { action: 'sincronizarPlanilha' })
-				.then(function(resp) {
-					$ionicLoading.hide();
-					if (resp && resp.data && resp.data.data) {
-						$scope.missoes = resp.data.data;
-						$scope.filtrarMissoes();
-					}
-					$ionicPopup.alert({
-						title: 'Sincronização Concluída!',
-						template: 'Todas as missões foram atualizadas com sucesso.',
-						okType: 'button-balanced'
-					});
-				})
-				.catch(function(err) {
-					$ionicLoading.hide();
-					$ionicPopup.alert({
-						title: 'Aviso',
-						template: 'Sincronização realizada com base nos dados locais.',
-						okType: 'button-balanced'
-					});
-				});
+		$scope.carregarMissoes();
+		$ionicPopup.alert({
+			title: 'Missões recarregadas',
+			template: 'Lista atualizada com a base do app e as edições salvas. A importação da planilha oficial não é automática.',
+			okType: 'button-balanced'
 		});
 	};
 
@@ -5242,11 +5083,10 @@ angular.module('starter.controllers').controller('musicasCtrl', function($scope,
 		};
 		var carregarCatalogoEstatico = function() {
 			$http.get('data/musicas.json').then(function(res2) {
-				if (res2 && res2.data && res2.data.musicas) {
-					aplicarCatalogo(res2.data.musicas);
-				} else {
-					carregarCacheLocal();
-				}
+				var base = (res2 && res2.data && res2.data.musicas) ? res2.data.musicas : [];
+				return JSData.listCatalogo('musicas', base);
+			}).then(function(lista) {
+				$scope.$applyAsync(function() { aplicarCatalogo(lista || []); });
 			}).catch(function() {
 				carregarCacheLocal();
 			});
@@ -5263,18 +5103,7 @@ angular.module('starter.controllers').controller('musicasCtrl', function($scope,
 				}
 			} catch(e) {}
 		};
-		$http.get('/api/musicas')
-			.then(function(res) {
-				if (res && res.data && res.data.musicas) {
-					aplicarCatalogo(res.data.musicas);
-				} else {
-					// A API respondeu sem a lista (ex.: hospedagem estática) — usa o catálogo
-					carregarCatalogoEstatico();
-				}
-			})
-			.catch(function(err) {
-				carregarCatalogoEstatico();
-			});
+		carregarCatalogoEstatico();
 	};
 
 	$scope.carregarMusicas();
@@ -5320,6 +5149,9 @@ angular.module('starter.controllers').controller('musicasCtrl', function($scope,
 	$scope.abrirComentarios = function(m) {
 		$scope.musicaAtiva = m;
 		$scope.activeTab = 'comentarios';
+		JSData.listComentarios(m.id).then(function(lista) {
+			$scope.$applyAsync(function() { m.comentarios = lista || []; });
+		}).catch(function() { /* mantém o que já estava na tela */ });
 	};
 
 	// ========================================================
@@ -5345,31 +5177,26 @@ angular.module('starter.controllers').controller('musicasCtrl', function($scope,
 		                    ('0' + agora.getHours()).slice(-2) + ':' +
 		                    ('0' + agora.getMinutes()).slice(-2);
 
-		var novo = {
-			id: 'c-' + Date.now(),
-			usuarioId: $scope.currentUserEmail,
+		JSData.addComentario($scope.musicaAtiva.id, {
+			texto: txt,
 			autor: $scope.currentUserNome,
 			avatar: currentUser.avatar || 'img/brand/insta-profile-logo.jpg',
-			texto: txt,
-			data: dataFormatada,
-			isAdmin: !!$rootScope.isAdminUser()
-		};
-
-		$http.post('/api/musicas', {
-			action: 'comentar',
-			musicaId: $scope.musicaAtiva.id,
-			comentario: novo
-		}).then(function(res) {
-			if (!$scope.musicaAtiva.comentarios) $scope.musicaAtiva.comentarios = [];
-			$scope.musicaAtiva.comentarios.push(novo);
-			$scope.formComentario.texto = '';
+			data: dataFormatada
+		}).then(function(novo) {
+			$scope.$applyAsync(function() {
+				if (!$scope.musicaAtiva.comentarios) $scope.musicaAtiva.comentarios = [];
+				$scope.musicaAtiva.comentarios.push(novo);
+				$scope.formComentario.texto = '';
+			});
 			if (window.plugins && window.plugins.toast) {
 				$cordovaToast.show('Comentário publicado!', 'short', 'bottom');
 			}
-		}).catch(function() {
-			if (!$scope.musicaAtiva.comentarios) $scope.musicaAtiva.comentarios = [];
-			$scope.musicaAtiva.comentarios.push(novo);
-			$scope.formComentario.texto = '';
+		}).catch(function(err) {
+			$ionicPopup.alert({
+				title: 'Não publicou',
+				template: (err && err.message) || 'Erro ao publicar o comentário.',
+				okType: 'button-assertive'
+			});
 		});
 	};
 
@@ -5377,7 +5204,8 @@ angular.module('starter.controllers').controller('musicasCtrl', function($scope,
 	// Somente o próprio autor OU o administrador pode apagar!
 	$scope.podeExcluirComentario = function(c) {
 		if ($rootScope.isAdminUser()) return true;
-		if (c.usuarioId && c.usuarioId.toLowerCase() === $scope.currentUserEmail.toLowerCase()) return true;
+		var u = window.JSAuth && JSAuth.currentUser();
+		if (u && c.uid && c.uid === u.uid) return true;
 		return false;
 	};
 
@@ -5391,26 +5219,22 @@ angular.module('starter.controllers').controller('musicasCtrl', function($scope,
 		}).then(function(res) {
 			if (!res) return;
 
-			$http.post('/api/musicas', {
-				action: 'excluirComentario',
-				musicaId: $scope.musicaAtiva.id,
-				comentarioId: c.id,
-				usuarioId: $scope.currentUserEmail,
-				isAdmin: !!$rootScope.isAdminUser()
-			}).then(function() {
-				// Remove apenas aquele comentário
-				var idx = $scope.musicaAtiva.comentarios.indexOf(c);
-				if (idx !== -1) {
-					$scope.musicaAtiva.comentarios.splice(idx, 1);
-				}
+			JSData.deleteComentario($scope.musicaAtiva.id, c.id).then(function() {
+				$scope.$applyAsync(function() {
+					var idx = $scope.musicaAtiva.comentarios.indexOf(c);
+					if (idx !== -1) {
+						$scope.musicaAtiva.comentarios.splice(idx, 1);
+					}
+				});
 				if (window.plugins && window.plugins.toast) {
 					$cordovaToast.show('Comentário removido!', 'short', 'bottom');
 				}
-			}).catch(function() {
-				var idx = $scope.musicaAtiva.comentarios.indexOf(c);
-				if (idx !== -1) {
-					$scope.musicaAtiva.comentarios.splice(idx, 1);
-				}
+			}).catch(function(err) {
+				$ionicPopup.alert({
+					title: 'Não removeu',
+					template: (err && err.message) || 'Erro ao remover o comentário.',
+					okType: 'button-assertive'
+				});
 			});
 		});
 	};
@@ -5664,32 +5488,34 @@ angular.module('starter.controllers').controller('musicasCtrl', function($scope,
 		};
 
 		$ionicLoading.show({ template: 'Cadastrando música...' });
-		$http.post('/api/musicas', {
-			action: 'adicionarMusica',
-			musica: nova
-		}).then(function(res) {
+		JSData.saveCatalogoItem('musicas', nova).then(function(salva) {
 			$ionicLoading.hide();
-			$scope.musicas.unshift(nova);
-			$scope.musicaAtiva = nova;
-			$scope.tocandoAgora = false;
-			$scope.formNovaMusica = {
-				titulo: '',
-				artista: 'Ministério Jovens Sarados',
-				categoria: 'Louvor',
-				videoUrl: '',
-				duracao: '4:30',
-				spotifyUrl: ''
-			};
-			$scope.fecharModalAdmin();
-			$ionicPopup.alert({
-				title: 'Sucesso!',
-				template: 'Música/Show cadastrado com sucesso!',
-				okType: 'button-balanced'
+			$scope.$applyAsync(function() {
+				$scope.musicas.unshift(salva);
+				$scope.musicaAtiva = salva;
+				$scope.tocandoAgora = false;
+				$scope.formNovaMusica = {
+					titulo: '',
+					artista: 'Ministério Jovens Sarados',
+					categoria: 'Louvor',
+					videoUrl: '',
+					duracao: '4:30',
+					spotifyUrl: ''
+				};
+				$scope.fecharModalAdmin();
+				$ionicPopup.alert({
+					title: 'Sucesso!',
+					template: 'Música/Show cadastrado com sucesso!',
+					okType: 'button-balanced'
+				});
 			});
 		}).catch(function(err) {
 			$ionicLoading.hide();
-			$scope.musicas.unshift(nova);
-			$scope.fecharModalAdmin();
+			$ionicPopup.alert({
+				title: 'Não cadastrou',
+				template: (err && err.message) || 'Erro ao cadastrar a música.',
+				okType: 'button-assertive'
+			});
 		});
 	};
 
@@ -5703,24 +5529,28 @@ angular.module('starter.controllers').controller('musicasCtrl', function($scope,
 		}).then(function(res) {
 			if (!res) return;
 
-			$http.post('/api/musicas', {
-				action: 'excluirMusica',
-				musicaId: m.id
-			}).then(function() {
-				var idx = $scope.musicas.indexOf(m);
-				if (idx !== -1) {
-					$scope.musicas.splice(idx, 1);
-					if ($scope.musicaAtiva && $scope.musicaAtiva.id === m.id) {
-						$scope.musicaAtiva = $scope.musicas[0] || null;
-						$scope.tocandoAgora = false;
+			JSData.deleteCatalogoItem('musicas', m.id).then(function() {
+				$scope.$applyAsync(function() {
+					var idx = $scope.musicas.indexOf(m);
+					if (idx !== -1) {
+						$scope.musicas.splice(idx, 1);
+						if ($scope.musicaAtiva && $scope.musicaAtiva.id === m.id) {
+							$scope.musicaAtiva = $scope.musicas[0] || null;
+							$scope.tocandoAgora = false;
+						}
 					}
-				}
-				$ionicPopup.alert({
-					title: 'Excluída',
-					template: 'Música removida do catálogo.',
-					okType: 'button-balanced'
+					$ionicPopup.alert({
+						title: 'Excluída',
+						template: 'Música removida do catálogo.',
+						okType: 'button-balanced'
+					});
 				});
-
+			}).catch(function(err) {
+				$ionicPopup.alert({
+					title: 'Não excluiu',
+					template: (err && err.message) || 'Erro ao excluir a música.',
+					okType: 'button-assertive'
+				});
 			});
 		});
 	};
@@ -5754,12 +5584,34 @@ angular.module('starter.controllers')
 		});
 	};
 
+	// Caixa de entrada do Contato (só admin lê — regras do RTDB)
+	$scope.mensagensContato = [];
+	$scope.carregarContato = function() {
+		JSData.listContato().then(function(lista) {
+			$scope.$applyAsync(function() { $scope.mensagensContato = lista || []; });
+		}).catch(function() { $scope.mensagensContato = []; });
+	};
+	$scope.alternarLidaContato = function(msg) {
+		JSData.marcarContatoLida(msg.id, !msg.lida).then(function() {
+			$scope.$applyAsync(function() { msg.lida = !msg.lida; });
+		});
+	};
+	$scope.excluirContato = function(msg) {
+		JSData.deleteContato(msg.id).then(function() {
+			$scope.$applyAsync(function() {
+				var idx = $scope.mensagensContato.indexOf(msg);
+				if (idx !== -1) $scope.mensagensContato.splice(idx, 1);
+			});
+		});
+	};
+	$scope.carregarContato();
+
 	$scope.autenticado = false;
 	$scope.isAdminMaster = false;
 
 	// Bloqueio rigoroso: Contas de teste ou membros comuns NUNCA acessam o painel admin
 	if (!$rootScope.isAdminUser()) {
-		alert('Acesso Restrito! Apenas o Administrador Geral da Comunidade tem permissão para visualizar este painel.');
+		alert('Acesso Restrito! Apenas administradores autorizados têm permissão para visualizar este painel.');
 		$state.go('app.feed');
 		return;
 	}
@@ -5800,90 +5652,38 @@ angular.module('starter.controllers')
 		senha: ''
 	};
 
-	// Se André Pereira do Nascimento já estiver autenticado no app como admin ou via sessão ativa
-	var locSearch = ($location && typeof $location.search === 'function') ? $location.search() : {};
-	var isMasterDetectado = ($scope.currUserEmail === 'andre.n1984@gmail.com' || ($rootScope.currUser && $rootScope.currUser.email === 'andre.n1984@gmail.com'));
-	
-	var admStored = null;
-	try {
-		var rawAdm = window.localStorage.getItem('js_admin_auth_v1');
-		if (rawAdm) admStored = JSON.parse(rawAdm);
-	} catch(e) {}
-
-	// Sem bypass por URL (?auth=1/?admin=1 foram removidos): só sessão admin real.
-	if (isMasterDetectado || (admStored && admStored.isAdmin) || currUser.isAdmin || $rootScope.isAdmin || ($rootScope.isAdminUser && $rootScope.isAdminUser())) {
-		$scope.autenticado = true;
-		$scope.isAdminMaster = true;
-	}
+	// Autenticado no painel = conta Firebase Auth com role 'admin'.
+	$scope.autenticado = !!($rootScope.isAdminUser && $rootScope.isAdminUser());
+	$scope.isAdminMaster = $scope.autenticado;
 
 	$scope.membros = [];
 	$scope.termoBusca = '';
 
-	// Verificação vinculada de E-mail e Senha Geral/Admin
+	// Acesso ao painel: login Firebase Auth + role 'admin' no perfil.
 	$scope.verificarAcesso = function() {
 		var email = ($scope.loginData.email || '').trim().toLowerCase();
 		var senha = ($scope.loginData.senha || '').trim();
-
-		if (!email || (email.indexOf('@') === -1 && email !== 'admin')) {
+		if (!email || email.indexOf('@') === -1) {
 			alert('Por favor, informe o seu E-mail de Administrador.');
 			return;
 		}
 		if (!senha) {
-			alert('Por favor, informe a Senha do Administrador (2026).');
+			alert('Por favor, informe a sua senha.');
 			return;
 		}
-
-		// Acesso Master Administrador: andre.n1984@gmail.com ou admin, ambos com a senha 2026
-		if ((email === 'andre.n1984@gmail.com' || email === 'admin') && senha === '2026') {
-			$scope.autenticado = true;
-			$scope.isAdminMaster = true;
-			var adminUser = {
-				id: 'admin-master',
-				nome: (email === 'admin') ? 'Administrador Geral' : 'André Pereira do Nascimento (Admin)',
-				email: (email === 'admin') ? 'admin@jovenssarados.com' : email,
-				telefone: '(11) 98765-4321',
-				cadastrado: true,
-				isCadastrado: true,
-				isAdmin: true
-			};
-			window.localStorage.setItem('js_admin_auth_v1', JSON.stringify(adminUser));
-			window.localStorage.setItem('js_user_profile_v1', JSON.stringify(adminUser));
-			window.localStorage.setItem('jsUser', JSON.stringify(adminUser));
-			window.localStorage.setItem('js_user_session', JSON.stringify(adminUser));
-			$rootScope.isAdmin = true;
-			$scope.carregarMembros();
-			return;
-		}
-
-		// Acesso de outros administradores cadastrados por André
-		var membroAdmin = null;
-		if ($scope.membros && $scope.membros.length) {
-			for (var i = 0; i < $scope.membros.length; i++) {
-				var m = $scope.membros[i];
-				if (m.email && m.email.toLowerCase().trim() === email && (m.isAdmin === true || m.tipo === 'Administrador')) {
-					membroAdmin = m;
-					break;
-				}
+		webService.call({op: 'emailLogin', email: email, senha: senha}).then(function(r) {
+			if (r && r.data && !r.data.error && r.data.isAdmin) {
+				$scope.autenticado = true;
+				$scope.isAdminMaster = true;
+				$rootScope.isAdmin = true;
+				$scope.carregarMembros();
+			} else if (r && r.data && !r.data.error) {
+				jsUser.logout();
+				alert('Esta conta não é administradora.');
+			} else {
+				alert((r && r.data && r.data.message) || 'Credenciais incorretas ou acesso não autorizado.');
 			}
-		}
-
-		if (membroAdmin && membroAdmin.senha && membroAdmin.senha === senha) {
-			$scope.autenticado = true;
-			$scope.isAdminMaster = false;
-			var authObj = angular.copy(membroAdmin);
-			authObj.isAdmin = true;
-			authObj.cadastrado = true;
-			authObj.isCadastrado = true;
-			window.localStorage.setItem('js_admin_auth_v1', JSON.stringify(authObj));
-			window.localStorage.setItem('js_user_profile_v1', JSON.stringify(authObj));
-			window.localStorage.setItem('jsUser', JSON.stringify(authObj));
-			window.localStorage.setItem('js_user_session', JSON.stringify(authObj));
-			$rootScope.isAdmin = true;
-			$scope.carregarMembros();
-			return;
-		}
-
-		alert('Credenciais incorretas ou acesso não autorizado! Somente o administrador (andre.n1984@gmail.com / senha 2026) tem acesso.');
+		});
 	};
 
 	$scope.abrirDiarioAdmin = function() {
@@ -5911,29 +5711,7 @@ angular.module('starter.controllers')
 				}
 			}
 
-			// Mescla com cadastros existentes no localStorage que porventura ainda não subiram
-			try {
-				var localRaw = window.localStorage.getItem('js_admin_membros_db');
-				if (localRaw) {
-					var localList = JSON.parse(localRaw);
-					if (Array.isArray(localList)) {
-						localList.forEach(function(lm) {
-							if (!lm) return;
-							var alreadyInList = list.some(function(item) {
-								if (lm.email && item.email && item.email.toLowerCase() === lm.email.toLowerCase()) return true;
-								if (lm.id && item.id && item.id === lm.id) return true;
-								return false;
-							});
-							if (!alreadyInList) {
-								list.push(lm);
-								var mId = lm.id || ('user-' + Date.now());
-								$http.put(FB_MEMBROS_URL + '/' + encodeURIComponent(mId) + '.json', lm);
-							}
-						});
-					}
-				}
-			} catch(e) {}
-
+			// Sem merge de cache local nem upload ao abrir o painel.
 			// Normaliza os dados para garantir que campos de contato e nascimento sempre existam
 			list.forEach(function(m) {
 				if (!m) return;
@@ -5945,24 +5723,7 @@ angular.module('starter.controllers')
 				m.ministerio = m.ministerio || (m.isAdmin ? 'Administrador' : 'Membro');
 			});
 
-			// Garante a presença do Administrador Master (André Pereira do Nascimento)
-			if (!list.some(function(m) { return m.email === 'andre.n1984@gmail.com'; })) {
-				var masterAdmin = {
-					id: 'admin-master',
-					nome: 'André Pereira do Nascimento',
-					email: 'andre.n1984@gmail.com',
-					celular: '(11) 98765-4321',
-					nascimento: '12/04/1984',
-					missao: 'São Paulo - SP (Coordenação Geral)',
-					ministerio: 'Administrador Master',
-					isAdmin: true,
-					tipo: 'Administrador',
-					cadastrado: true,
-					dataCadastro: '01/01/2026 00:00'
-				};
-				list.unshift(masterAdmin);
-				$http.put(FB_MEMBROS_URL + '/admin-master.json', masterAdmin);
-			}
+			list.forEach(function(m) { delete m.senha; delete m.password; });
 
 			// Ordenação: Master admin no topo, depois cadastros mais recentes primeiro
 			list.sort(function(a, b) {
@@ -5978,7 +5739,7 @@ angular.module('starter.controllers')
 		}).catch(function() {
 			try {
 				var rawM = window.localStorage.getItem('js_admin_membros_db');
-				$scope.membros = rawM ? JSON.parse(rawM) : [];
+				$scope.membros = (rawM ? JSON.parse(rawM) : []).map(function(m){ delete m.senha; delete m.password; return m; });
 			} catch(e) {
 				$scope.membros = [];
 			}
@@ -6059,70 +5820,60 @@ angular.module('starter.controllers')
 	};
 
 	// Gestão de Administradores Autorizados por André
-	$scope.novoAdmin = { nome: '', email: '', senha: '2026', missao: '', celular: '' };
+	$scope.novoAdmin = { nome: '', email: '', missao: '', celular: '' };
 	$scope.mostrarFormNovoAdmin = false;
 
 	$scope.cadastrarNovoAdmin = function() {
 		var a = $scope.novoAdmin;
-		if (!a.nome || !a.email || !a.senha) {
-			alert('Por favor, informe Nome, E-mail e Senha para o novo administrador.');
+		if (!a.nome || !a.email) {
+			alert('Por favor, informe Nome e E-mail do novo administrador.');
 			return;
 		}
+		// Pré-cadastro com papel admin: a pessoa cria a conta com este
+		// e-mail (senha dela, nunca definida pelo admin) e a coordenação
+		// vincula o uid. Se ela já tiver conta, conceda pelo botão
+		// Tornar Admin na lista (vale na hora).
 		var record = {
-			id: 'admin-' + Date.now(),
 			nome: a.nome.trim(),
 			email: a.email.trim().toLowerCase(),
-			senha: a.senha.trim(),
 			celular: a.celular ? a.celular.trim() : '',
 			missao: a.missao ? a.missao.trim() : 'Coordenação Geral',
 			ministerio: 'Administrador Autorizado',
-			nascimento: '-',
 			isAdmin: true,
+			role: 'admin',
 			tipo: 'Administrador',
 			cadastrado: true,
-			dataCadastro: new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR').substring(0, 5)
+			dataCadastro: new Date().toISOString()
 		};
-
-		$http.put(FB_MEMBROS_URL + '/' + encodeURIComponent(record.id) + '.json', record).then(function() {
-			webService.call(angular.extend({op: 'updateUser'}, record)).then(function() {
-				$scope.carregarMembros();
-				$scope.mostrarFormNovoAdmin = false;
-				$scope.novoAdmin = { nome: '', email: '', senha: '2026', missao: '', celular: '' };
-				alert('Administrador ' + record.nome + ' cadastrado com sucesso!');
-			});
-		}).catch(function() {
-			webService.call(angular.extend({op: 'updateUser'}, record)).then(function() {
-				$scope.carregarMembros();
-				$scope.mostrarFormNovoAdmin = false;
-				$scope.novoAdmin = { nome: '', email: '', senha: '2026', missao: '', celular: '' };
-				alert('Administrador cadastrado com sucesso!');
-			});
+		webService.call(angular.extend({op: 'updateUser'}, record)).then(function(r) {
+			if (r && r.data && r.data.error) { alert(r.data.message); return; }
+			$scope.carregarMembros();
+			$scope.mostrarFormNovoAdmin = false;
+			$scope.novoAdmin = { nome: '', email: '', missao: '', celular: '' };
+			alert('Administrador ' + record.nome + ' pré-cadastrado! Peça para ele criar a conta com este e-mail e avise a coordenação para vincular o acesso.');
 		});
 	};
 
 	$scope.alternarAdmin = function(membro) {
 		if (!membro) return;
-		if (membro.email === 'andre.n1984@gmail.com') {
-			alert('André Pereira do Nascimento é o Administrador Master permanente.');
+		if (window.JSAuth && window.JSAuth.currentUser() &&
+			membro.id === window.JSAuth.currentUser().uid) {
+			alert('Você não pode revogar o seu próprio acesso de administrador.');
 			return;
 		}
 		var novoStatus = !membro.isAdmin;
-		var confirmMsg = novoStatus 
-			? 'Deseja conceder privilégio de Administrador para ' + membro.nome + '? Essa pessoa poderá acessar o painel administrador usando seu e-mail e senha.'
+		var confirmMsg = novoStatus
+			? 'Deseja conceder privilégio de Administrador para ' + membro.nome + '? Essa pessoa poderá acessar o painel com a conta dela.'
 			: 'Deseja revogar o acesso de Administrador de ' + membro.nome + '?';
 		if (!confirm(confirmMsg)) return;
-
-		membro.isAdmin = novoStatus;
-		membro.tipo = novoStatus ? 'Administrador' : 'Membro';
-
-		$http.put(FB_MEMBROS_URL + '/' + encodeURIComponent(membro.id) + '.json', membro).then(function() {
-			webService.call(angular.extend({op: 'updateUser'}, membro)).then(function() {
-				$scope.carregarMembros();
-			});
-		}).catch(function() {
-			webService.call(angular.extend({op: 'updateUser'}, membro)).then(function() {
-				$scope.carregarMembros();
-			});
+		var record = angular.copy(membro);
+		delete record.senha; delete record.password;
+		record.isAdmin = novoStatus;
+		record.role = novoStatus ? 'admin' : 'membro';
+		record.tipo = novoStatus ? 'Administrador' : 'Membro';
+		webService.call(angular.extend({op: 'updateUser'}, record)).then(function(r) {
+			if (r && r.data && r.data.error) { alert(r.data.message); return; }
+			$scope.carregarMembros();
 		});
 	};
 
@@ -6138,18 +5889,12 @@ angular.module('starter.controllers')
 		nascimento: '',
 		missao: '',
 		ministerio: '',
-		senha: '2026',
+		senha: '',
 		isAdmin: false
 	};
 
-	$scope.gerarSenhaAleatoria = function(alvo) {
-		var senhasPadrao = ['JS2026', 'JS12345', 'Radical2026', 'Sarados123', 'Maranatha26'];
-		var rand = senhasPadrao[Math.floor(Math.random() * senhasPadrao.length)];
-		if (alvo === 'novo') {
-			$scope.novoMembro.senha = rand;
-		} else if ($scope.membroEmEdicao) {
-			$scope.membroEmEdicao.senha = rand;
-		}
+	$scope.gerarSenhaAleatoria = function() {
+		alert('A senha é criada pela própria pessoa no cadastro (ou pelo link de recuperação). O administrador não define senha de ninguém.');
 	};
 
 	$scope.salvarNovoMembro = function() {
@@ -6158,34 +5903,26 @@ angular.module('starter.controllers')
 			alert('Por favor, preencha pelo menos Nome, E-mail e Celular do membro.');
 			return;
 		}
+		// Pré-cadastro sem senha: a pessoa cria a conta com este e-mail.
 		var record = {
-			id: 'user-' + Date.now(),
 			nome: m.nome.trim(),
 			email: m.email.trim().toLowerCase(),
 			celular: m.celular.trim(),
 			nascimento: m.nascimento ? m.nascimento.trim() : '-',
 			missao: m.missao ? m.missao.trim() : 'Não informada',
 			ministerio: m.ministerio ? m.ministerio.trim() : 'Membro',
-			senha: m.senha ? m.senha.trim() : '2026',
 			isAdmin: Boolean(m.isAdmin),
+			role: m.isAdmin ? 'admin' : 'membro',
 			tipo: m.isAdmin ? 'Administrador' : 'Membro',
 			cadastrado: true,
-			dataCadastro: new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR').substring(0, 5)
+			dataCadastro: new Date().toISOString()
 		};
-
-		$http.put(FB_MEMBROS_URL + '/' + encodeURIComponent(record.id) + '.json', record).then(function() {
-			webService.call(angular.extend({op: 'updateUser'}, record)).then(function() {
-				$scope.carregarMembros();
-				$scope.mostrarFormNovoMembro = false;
-				$scope.novoMembro = { nome: '', email: '', celular: '', nascimento: '', missao: '', ministerio: '', senha: '2026', isAdmin: false };
-				alert('Membro ' + record.nome + ' cadastrado com sucesso pelo administrador!');
-			});
-		}).catch(function() {
-			webService.call(angular.extend({op: 'updateUser'}, record)).then(function() {
-				$scope.carregarMembros();
-				$scope.mostrarFormNovoMembro = false;
-				alert('Membro cadastrado com sucesso!');
-			});
+		webService.call(angular.extend({op: 'updateUser'}, record)).then(function(r) {
+			if (r && r.data && r.data.error) { alert(r.data.message); return; }
+			$scope.carregarMembros();
+			$scope.mostrarFormNovoMembro = false;
+			$scope.novoMembro = { nome: '', email: '', celular: '', nascimento: '', missao: '', ministerio: '', isAdmin: false };
+			alert('Membro ' + record.nome + ' pré-cadastrado! Ele cria a conta com este e-mail para entrar.');
 		});
 	};
 
@@ -6202,27 +5939,21 @@ angular.module('starter.controllers')
 
 	$scope.salvarEdicaoMembro = function() {
 		if (!$scope.membroEmEdicao) return;
-		var m = $scope.membroEmEdicao;
+		var m = angular.copy($scope.membroEmEdicao);
 		if (!m.nome || !m.email) {
 			alert('Nome e E-mail não podem ficar vazios.');
 			return;
 		}
-
+		delete m.senha; delete m.password;
 		m.email = m.email.trim().toLowerCase();
+		m.role = m.isAdmin ? 'admin' : 'membro';
 		m.tipo = m.isAdmin ? 'Administrador' : 'Membro';
-
-		$http.put(FB_MEMBROS_URL + '/' + encodeURIComponent(m.id) + '.json', m).then(function() {
-			webService.call(angular.extend({op: 'updateUser'}, m)).then(function() {
-				$scope.carregarMembros();
-				$scope.membroEmEdicao = null;
-				alert('Cadastro de ' + m.nome + ' atualizado com sucesso!');
-			});
-		}).catch(function() {
-			webService.call(angular.extend({op: 'updateUser'}, m)).then(function() {
-				$scope.carregarMembros();
-				$scope.membroEmEdicao = null;
-				alert('Cadastro atualizado com sucesso!');
-			});
+		// Salvar outro membro não troca a sessão do admin.
+		webService.call(angular.extend({op: 'updateUser'}, m)).then(function(r) {
+			if (r && r.data && r.data.error) { alert(r.data.message); return; }
+			$scope.carregarMembros();
+			$scope.membroEmEdicao = null;
+			alert('Cadastro de ' + m.nome + ' atualizado com sucesso!');
 		});
 	};
 
@@ -6365,6 +6096,10 @@ angular.module('starter.controllers')
 
 	// Enviar mensagem
 	$scope.enviarMensagem = function() {
+		if (!(window.JSAuth && window.JSAuth.isLoggedIn())) {
+			alert('Faça login para enviar mensagens no chat.');
+			return;
+		}
 		if (!$scope.podeEnviar()) return;
 
 		var agora = new Date();
@@ -6373,6 +6108,7 @@ angular.module('starter.controllers')
 			texto: ($scope.chatInput.texto || '').trim(),
 			imagemUrl: $scope.chatInput.imagemBase64 || null,
 			gifUrl: $scope.chatInput.gifUrl || null,
+			uid: window.JSAuth.currentUser().uid,
 			emailAutor: $scope.usuarioAtual.email,
 			nomeAutor: $scope.usuarioAtual.nome,
 			isAdmin: !!$scope.usuarioAtual.isAdmin,
@@ -6565,39 +6301,53 @@ angular.module('starter.controllers')
 // ==========================================
 angular.module('starter.controllers').controller('calendarioCtrl', function($scope, $rootScope, $http, $ionicPopup, $ionicModal, $ionicLoading, $window, jsUser) {
 
-	var API_URL = '/api/calendario';
 
 	$scope.eventos = [];
 	$scope.eventosFiltrados = [];
-	$scope.abaAtiva = 'todos'; // 'todos' | 'retiro' | 'kairos' | 'musica'
+	$scope.abaAtiva = 'todos'; // 'todos' | 'retiro' | 'kairos' | 'musica' | 'festa'
 	$scope.filtroBusca = '';
+
+	// Alertas das penitências: liga/desliga por penitência, salvo no
+	// aparelho por usuário; aviso do dia visível na aba Festas.
+	(function () {
+		var perfil = (window.JSAuth && window.JSAuth.profile()) || {};
+		var chave = 'js_alertas_penitencias_' +
+			(perfil.email || 'guest').toLowerCase().trim().replace(/[^a-z0-9]/g, '_');
+		var cfg = { quinta: true, primeiraSexta: true, festa: true };
+		try { cfg = angular.extend(cfg, JSON.parse(localStorage.getItem(chave) || '{}')); } catch (e) {}
+		$scope.alertasConfig = cfg;
+		$scope.alertasHoje = window.JSDevocional
+			? window.JSDevocional.alertasPenitencia(new Date(), cfg) : [];
+		$scope.salvarAlertas = function () {
+			try { localStorage.setItem(chave, JSON.stringify($scope.alertasConfig)); } catch (e) {}
+			$scope.alertasHoje = window.JSDevocional
+				? window.JSDevocional.alertasPenitencia(new Date(), $scope.alertasConfig) : [];
+			if ('Notification' in window && Notification.permission === 'default') {
+				Notification.requestPermission();
+			}
+		};
+	})();
 
 	// Detecção de Admin
 	$scope.ehAdmin = function() {
 		return $rootScope.isAdminUser ? $rootScope.isAdminUser() : false;
 	};
 
-	// Carregar eventos: tenta a API e, sem ela, o arquivo local.
-	// Na hospedagem estática, /api/calendario devolve o index.html com
-	// sucesso (não cai no catch) — por isso conferir se veio lista de verdade.
+	// Carregar eventos: base local + RTDB por cima (admin edita no RTDB).
+	// Futuros primeiro, passados depois — nenhum evento é apagado daqui.
 	$scope.carregarEventos = function() {
-		var carregarLocal = function() {
-			$http.get('data/calendario.json').then(function(r) {
-				$scope.eventos = angular.isArray(r.data) ? r.data : [];
+		$http.get('data/calendario.json').then(function(r) {
+			var base = angular.isArray(r.data) ? r.data : [];
+			return JSData.listCatalogo('calendario', base);
+		}).then(function(lista) {
+			$scope.$applyAsync(function() {
+				$scope.eventos = JSData.sortEventos(lista || []);
 				$scope.processarDatas();
 				$scope.filtrarEventos();
 			});
-		};
-		$http.get(API_URL).then(function(resp) {
-			if (angular.isArray(resp.data)) {
-				$scope.eventos = resp.data;
-				$scope.processarDatas();
-				$scope.filtrarEventos();
-			} else {
-				carregarLocal();
-			}
-		}).catch(function(err) {
-			carregarLocal();
+		}).catch(function() {
+			$scope.eventos = [];
+			$scope.filtrarEventos();
 		});
 	};
 
@@ -6656,6 +6406,8 @@ angular.module('starter.controllers').controller('calendarioCtrl', function($sco
 				matchAba = (e.categoria === 'kairos');
 			} else if ($scope.abaAtiva === 'musica') {
 				matchAba = (e.categoria === 'musica');
+			} else if ($scope.abaAtiva === 'festa') {
+				matchAba = (e.categoria === 'festa');
 			}
 
 			var matchBusca = true;
@@ -6697,14 +6449,7 @@ angular.module('starter.controllers').controller('calendarioCtrl', function($sco
 
 	// Notificar no App / Lembrar-me
 	$scope.notificarEvento = function(ev) {
-		$http.post(API_URL, {
-			action: 'notificarEvento',
-			eventoId: ev.id,
-			eventoTitulo: ev.titulo,
-			eventoData: ev.dataExibicao || ev.horario || 'Data marcada',
-			eventoLocal: ev.local || ev.missao || 'Jovens Sarados',
-			categoria: ev.categoria || 'geral'
-		}).then(function() {
+		Promise.resolve().then(function() {
 			if ($rootScope.notifyTray) {
 				$rootScope.notifyTray.unshift({
 					id: 'notify-cal-mem-' + Date.now(),
@@ -6789,21 +6534,20 @@ angular.module('starter.controllers').controller('calendarioCtrl', function($sco
 		}
 
 		$ionicLoading.show({ template: 'Salvando evento...' });
-		$http.post(API_URL, {
-			action: 'salvarEvento',
-			evento: f
-		}).then(function(resp) {
+		JSData.saveCatalogoItem('calendario', f).then(function() {
 			$ionicLoading.hide();
-			$scope.fecharModalEvento();
-			$scope.carregarEventos();
-			$ionicPopup.alert({
-				title: 'Sucesso',
-				template: 'Evento do calendário salvo com sucesso!',
-				okType: 'button-balanced'
+			$scope.$applyAsync(function() {
+				$scope.fecharModalEvento();
+				$scope.carregarEventos();
+				$ionicPopup.alert({
+					title: 'Sucesso',
+					template: 'Evento do calendário salvo com sucesso!',
+					okType: 'button-balanced'
+				});
 			});
 		}).catch(function(err) {
 			$ionicLoading.hide();
-			alert('Erro ao salvar evento.');
+			alert((err && err.message) || 'Erro ao salvar evento.');
 		});
 	};
 
@@ -6816,16 +6560,17 @@ angular.module('starter.controllers').controller('calendarioCtrl', function($sco
 			cancelText: 'Cancelar'
 		}).then(function(res) {
 			if (!res) return;
-			$http.post(API_URL, {
-				action: 'excluirEvento',
-				eventoId: ev.id
-			}).then(function() {
-				$scope.carregarEventos();
-				$ionicPopup.alert({
-					title: 'Excluído',
-					template: 'Evento removido do calendário.',
-					okType: 'button-balanced'
+			JSData.deleteCatalogoItem('calendario', ev.id).then(function() {
+				$scope.$applyAsync(function() {
+					$scope.carregarEventos();
+					$ionicPopup.alert({
+						title: 'Excluído',
+						template: 'Evento removido do calendário.',
+						okType: 'button-balanced'
+					});
 				});
+			}).catch(function(err) {
+				alert((err && err.message) || 'Erro ao excluir evento.');
 			});
 		});
 	};

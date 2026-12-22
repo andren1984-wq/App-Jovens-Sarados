@@ -1,4 +1,4 @@
-﻿angular.module('starter.services', [])
+angular.module('starter.services', [])
 
 .service('registerUser', function($scope, CONF) {
 	console.log($scope);	
@@ -22,15 +22,11 @@
 	};
 
 	var isLogged = function() {
-		try {
-			var adm = window.localStorage.getItem('js_admin_auth_v1');
-			if (adm) { var a = JSON.parse(adm); if (a && a.isAdmin === true) return true; }
-			var prof = window.localStorage.getItem('js_user_profile_v1');
-			if (prof) { var p = JSON.parse(prof); if (p && (p.cadastrado === true || p.isCadastrado === true || p.email)) return true; }
-		} catch(e) {}
-		var u = getUser();
-		if(!u || typeof(u.token) == 'undefined' || (typeof(u.noRegistered) != 'undefined' && u.noRegistered == true)) return false;
-		return true;
+		// Login de verdade: só Firebase Auth. O cache js_auth_uid cobre o
+		// instante inicial (antes do onAuthStateChanged responder); se a
+		// sessão não existir de verdade, o JSAuth limpa o cache e desloga.
+		if (window.JSAuth && window.JSAuth.isLoggedIn()) return true;
+		try { return !!window.localStorage.getItem('js_auth_uid'); } catch(e) { return false; }
 	};
 
 	var getUser = function() {
@@ -43,15 +39,14 @@
 
 	var logout = function() {
 		G.user = false;
-		// Apaga TODAS as chaves de sessão: sem isso, isLogged() continuava
-		// aceitando js_admin_auth_v1/js_user_profile_v1 e o "Sair" não deslogava.
 		var chavesSessao = ['jsUser', '__appVarsTime', '__appVarsVars',
 			'js_admin_auth_v1', 'js_user_profile_v1', 'js_user_session',
-			'js_admin_membros_db'];
+			'js_admin_membros_db', 'js_auth_uid'];
 		for (var i = 0; i < chavesSessao.length; i++) {
 			localStorage.del(chavesSessao[i]);
 			try { window.localStorage.removeItem(chavesSessao[i]); } catch(e) {}
 		}
+		if (window.JSAuth) window.JSAuth.logout();
 	};
 
 	getUser();	

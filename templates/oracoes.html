@@ -1,0 +1,83 @@
+<ion-view view-title="Orações">
+<ion-nav-buttons side="left"><button menu-toggle="left" class="button button-icon icon ion-navicon"></button></ion-nav-buttons>
+<ion-content has-header="true" padding="true" class="has-subheader" style="background:#F8FAFC;">
+<div headertemplate></div>
+
+<div ng-if="avisoPendente" class="card" style="padding:12px;border-left:4px solid #FF6A00;">
+  <b>{{avisoPendente.titulo}}</b><p>{{avisoPendente.corpo}}</p>
+  <button class="button button-small button-positive" ng-click="fecharAviso()">Rezar agora</button>
+</div>
+<div class="button-bar" style="margin-bottom:12px;">
+  <button class="button button-small" ng-class="{'button-positive':aba==='biblioteca'}" ng-click="aba='biblioteca'">Biblioteca</button>
+  <button class="button button-small" ng-class="{'button-positive':aba==='playlist'}" ng-click="aba='playlist'">Minha Playlist</button>
+  <button class="button button-small" ng-class="{'button-positive':aba==='lembrete'}" ng-click="aba='lembrete'">Lembrete</button>
+</div>
+
+<div ng-if="aba==='biblioteca'">
+  <p style="color:#64748B;font-size:12px;">{{biblioteca.length}} orações tradicionais para rezar e montar a sua playlist (Plano de Vida).</p>
+  <label class="item item-input" style="border-radius:12px;margin-bottom:10px;">
+    <i class="icon ion-search placeholder-icon"></i>
+    <input type="text" placeholder="Buscar oração..." ng-model="busca">
+  </label>
+  <div class="card" ng-repeat="o in biblioteca | filter:filtrar" style="padding:12px;">
+    <div ng-click="alternarAberta(o)" style="cursor:pointer;">
+      <b style="color:#101650;">{{o.nome}}</b>
+      <div style="font-size:11px;color:#64748B;">{{o.categoria}} • {{o.horarioSugerido}} • Fonte: {{o.fonte}}</div>
+    </div>
+    <div ng-if="aberta && aberta.id===o.id">
+      <p style="white-space:pre-line;line-height:1.7;margin-top:10px;">{{o.texto}}</p>
+      <button class="button button-small button-positive" ng-if="!estaNaPlaylist(o)" ng-click="adicionarPlaylist(o)">+ Adicionar à minha playlist</button>
+      <span ng-if="estaNaPlaylist(o)" style="color:#16A34A;font-weight:700;">✓ Na minha playlist</span>
+    </div>
+  </div>
+</div>
+
+<div ng-if="aba==='playlist'">
+  <h4 style="color:#101650;">Modelos prontos</h4>
+  <div class="card" ng-repeat="m in modelos" style="padding:12px;">
+    <b>{{m.nome}}</b><p style="color:#64748B;font-size:12px;">{{m.desc}} ({{m.itens.length}} orações)</p>
+    <button class="button button-small button-outline button-positive" ng-click="aplicarModelo(m)">Usar este modelo</button>
+  </div>
+  <h4 style="color:#101650;">Minha playlist ({{playlist.length}})</h4>
+  <p ng-if="!playlist.length" style="color:#64748B;">Nenhuma oração ainda. Adicione pela Biblioteca ou aplique um modelo.</p>
+  <div class="card" ng-repeat="i in playlist" style="padding:12px;">
+    <b>{{$index+1}}. {{i.nome}}</b>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+      <input type="time" ng-model="i.horario" ng-change="salvarItem()" style="border:1px solid #CBD5E1;border-radius:8px;padding:4px;">
+      <label><input type="checkbox" ng-model="i.ativo" ng-change="salvarItem()"> lembrete</label>
+      <button class="button button-small" ng-click="mover($index,-1)">↑</button>
+      <button class="button button-small" ng-click="mover($index,1)">↓</button>
+      <button class="button button-small button-assertive" ng-click="removerPlaylist(i)">Remover</button>
+    </div>
+  </div>
+  <button class="button button-block button-positive" ng-if="playlist.length" ng-click="rezarPlaylist()">Rezar minha playlist</button>
+</div>
+
+<div ng-if="aba==='rezar' && oracaoAtual()">
+  <p style="color:#64748B;">{{rezandoIndice+1}} de {{rezando.length}}</p>
+  <h3 style="color:#101650;">{{oracaoAtual().nome}}</h3>
+  <p style="white-space:pre-line;line-height:1.8;font-size:16px;">{{oracaoAtual().texto}}</p>
+  <button class="button button-block button-positive" ng-click="proximaOracao()">{{rezandoIndice < rezando.length-1 ? 'Próxima oração' : 'Concluir'}}</button>
+</div>
+
+<div ng-if="aba==='lembrete'">
+  <h4 style="color:#101650;">Lembrete diário de oração</h4>
+  <p style="color:#64748B;font-size:13px;">Escolha o horário e o app lembra você de rezar todos os dias — por exemplo, o Ângelus ao meio-dia.</p>
+  <div class="card" style="padding:14px;">
+    <label class="item item-toggle">Ativar lembrete diário
+      <label class="toggle toggle-positive"><input type="checkbox" ng-model="lembrete.ativo"><div class="track"><div class="handle"></div></div></label>
+    </label>
+    <label class="item item-input"><span class="input-label">Horário</span>
+      <input type="time" ng-model="lembrete.horario"></label>
+    <label class="item item-input"><span class="input-label">Mensagem</span>
+      <input type="text" ng-model="lembrete.titulo"></label>
+    <button class="button button-block button-positive" ng-click="salvarLembrete()">Salvar lembrete</button>
+    <p ng-if="notificacaoSuportada && permissaoNotificacao!=='granted'" style="font-size:12px;color:#B45309;">
+      Para receber o aviso na tela, permita as notificações:
+      <button class="button button-small button-outline" ng-click="pedirPermissao()">Permitir notificações</button>
+    </p>
+    <p ng-if="!notificacaoSuportada" style="font-size:12px;color:#B45309;">Este navegador não suporta notificações; o lembrete aparecerá aqui no app quando você abrir.</p>
+    <p style="font-size:11px;color:#94A3B8;">Com o app totalmente fechado, alguns aparelhos podem não disparar o aviso. Deixe o app em segundo plano para maior garantia.</p>
+  </div>
+</div>
+</ion-content></ion-view>

@@ -85,7 +85,56 @@
 				        ng-style="abaAtiva === 'musica' ? {'background': 'linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%)', 'color': '#FFFFFF', 'box-shadow': '0 2px 8px rgba(139,92,246,0.45)', 'border': '1px solid #DDD6FE'} : {'background': 'rgba(255,255,255,0.06)', 'color': '#94A3B8', 'border': '1px solid rgba(255,255,255,0.1)'}">
 					<i class="icon ion-music-note" style="color: #C4B5FD;"></i> <span>Música & Louvor</span>
 				</button>
+
+				<!-- ABA 5: FESTAS E SOLENIDADES -->
+				<button type="button" ng-click="mudarAba('festa')"
+				        style="flex-shrink: 0; border: none; border-radius: 10px; padding: 7px 11px; font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 800; cursor: pointer; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 4px;"
+				        ng-style="abaAtiva === 'festa' ? {'background': 'linear-gradient(135deg, #E65100 0%, #BF360C 100%)', 'color': '#FFFFFF', 'box-shadow': '0 2px 8px rgba(230,81,0,0.45)', 'border': '1px solid #FFAB91'} : {'background': 'rgba(255,255,255,0.06)', 'color': '#94A3B8', 'border': '1px solid rgba(255,255,255,0.1)'}">
+					<i class="icon ion-star" style="color: #FFAB91;"></i> <span>Festas e Solenidades</span>
+				</button>
 			</div>
+		</div>
+
+		<!-- PENITÊNCIAS — COMPROMISSO GERAÇÃO RADICAL (aba Festas) -->
+		<div ng-if="abaAtiva === 'festa'" style="margin: 10px 12px 2px; padding: 14px; border-radius: 14px; background: #FFF7ED; border: 1.5px solid #E65100; color: #431407; font-family: 'Inter', sans-serif; font-size: 12px; line-height: 1.5;">
+			<h4 style="margin: 0 0 6px; font-family: 'Montserrat', sans-serif; font-size: 14px; font-weight: 800;">Penitências — Compromisso Geração Radical</h4>
+			<p style="margin: 0 0 8px;">Nas datas das Festas e Solenidades abaixo, em unidade com a Santa Igreja, estará liberada uma de nossas penitências e poderemos consumir refrigerante e doces. <b>As demais penitências permanecem o ano todo, até mesmo nestas datas:</b> dormir no chão na 1ª sexta do mês; renunciar ao chocolate, oferecendo a uma criança carente caso ganhe; não usar redes sociais, YouTube e jogos virtuais nas quintas.</p>
+			<h5 style="margin: 10px 0 4px; font-size: 12.5px; font-weight: 800;">É doce ou não é? (Penitência 2026/2027)</h5>
+			<p style="margin: 0 0 4px;">Doce é sobremesa e guloseima, não o açúcar do dia a dia.</p>
+			<p style="margin: 0 0 4px;"><b>É doce — só nas Festas e Solenidades da Igreja:</b> bolo confeitado; sorvete, picolé ou açaí com cobertura (leite condensado, chocolate, calda…); pudim e sobremesas; docinhos de festa; bala e pirulito; paçoca e pé de moleque; doce de leite e goiabada; refrigerante.</p>
+			<p style="margin: 0 0 4px;"><b>Não é doce — pode no dia a dia:</b> café com açúcar; Nescau/achocolatado no leite; suco com açúcar; chá adoçado; sorvete, picolé ou açaí puros; bolacha recheada; bolo simples, sem cobertura; frutas, iogurte e cereal.</p>
+			<p style="margin: 0 0 4px;"><b>Chocolate:</b> renúncia o ano todo. Ganhou? Ofereça a uma criança pobre. <b>Atenção:</b> comer algo só para matar a vontade de doce é burlar a penitência.</p>
+			<p style="margin: 0 0 8px;"><b>Acima de tudo, o propósito:</b> não é penitência pela penitência, nem só deixar de comer doce. É pela nossa santificação e pela salvação das almas.</p>
+			<h5 style="margin: 10px 0 4px; font-size: 12.5px; font-weight: 800;">Quinta sem rede social (Penitência 2 — Guia da Penitência 2026/2027)</h5>
+			<p style="margin: 0 0 4px;">"Às quintas-feiras não usarei Instagram, Facebook, YouTube, TikTok, jogos on-line", dando a centralidade deste dia a Jesus.</p>
+			<p style="margin: 0 0 4px;"><b>Não pode (uso pessoal na quinta-feira):</b> Instagram (feed, stories e reels); Facebook; YouTube por passatempo; TikTok; jogos on-line; ficar conversando no WhatsApp; ouvir música; "só uma olhadinha" para passar o tempo.</p>
+			<p style="margin: 0 0 4px;"><b>Pode (o que é necessário):</b> o que o seu trabalho exige; WhatsApp só para trabalho ou urgência; estudo, aula e pesquisa da escola ou faculdade; ligações, e-mail, banco e mapas.</p>
+			<p style="margin: 0 0 4px;"><b>Trabalha com rede social?</b> Trabalho é trabalho: faça o que o seu sustento exige. A renúncia está no uso pessoal, nas horas livres. <b>Atenção:</b> abrir o app do trabalho para rolar o feed por passatempo é burlar a penitência.</p>
+			<p style="margin: 0;"><b>Quinta é dia de Jesus:</b> amar a Deus sobre todas as coisas. Troque o tempo de tela por oração, Palavra e família, pela nossa santificação e pela salvação das almas.</p>
+			<h5 style="margin: 10px 0 4px; font-size: 12.5px; font-weight: 800;">Antes de tudo, o porquê</h5>
+			<p style="margin: 0 0 4px;">Nossa penitência não é uma lista de proibições. É um ato de amor: renunciamos a coisas boas para oferecer algo a Deus pela nossa santificação e pela salvação das almas jovens. Quem ama não pergunta "até onde eu posso ir?", pergunta "o que mais eu posso oferecer?" Cada renúncia tem um rosto: por aquele jovem que ainda não conheceu Jesus, pelo amigo que se afastou, pela minha casa, pela missão.</p>
+			<h5 style="margin: 10px 0 4px; font-size: 12.5px; font-weight: 800;">A letra e o espírito</h5>
+			<p style="margin: 0 0 4px;">O termo cita Instagram, Facebook, YouTube, TikTok e jogos on-line; não cita música, WhatsApp nem filmes. Mas diz para quê: "dando a centralidade deste dia a Jesus". A lista é o mínimo; o convite é maior que a lista. A pergunta não é "isso está proibido?", é "isso eu posso oferecer?" Três perguntas para qualquer dúvida: 1) Necessidade ou vontade? 2) Estou procurando uma brecha? 3) O que eu ofereci continua de pé? Água é água: o que faz o papel do que eu renunciei entra na renúncia.</p>
+			<h5 style="margin: 10px 0 4px; font-size: 12.5px; font-weight: 800;">Festas e casos especiais</h5>
+			<p style="margin: 0 0 4px;">Solenidade (grau mais alto) conta; festa (segundo grau) conta; memória não conta. O padroeiro da própria paróquia é celebrado como solenidade naquela comunidade. A penitência nunca passa por cima da saúde, do dever e da caridade: doentes, gestantes e lactantes são dispensados do próprio jejum. Não decida sozinho: leve o caso aos coordenadores ou ao diretor espiritual antes e combine o que oferecer no lugar.</p>
+			<h5 style="margin: 10px 0 4px; font-size: 12.5px; font-weight: 800;">Penitência 3 — Primeira sexta-feira do mês</h5>
+			<p style="margin: 0 0 4px;">"Dormirei no chão", usando cobertor ou colchonete. É a penitência que mais custa ao corpo, e por isso vale muito. Ofereça essa noite por alguém.</p>
+			<h5 style="margin: 10px 0 4px; font-size: 12.5px; font-weight: 800;">E se eu falhar?</h5>
+			<p style="margin: 0;">Quebrar a penitência não é pecado: ela é uma oferta livre de amor, não um mandamento. Não deixe de comungar por ter falhado na penitência. Nem brecha, nem escrúpulo: caiu, não se condene e não desista — ofereça a falha, peça a graça e recomece no dia seguinte. Dê um nome à sua oferta, sem cara triste, ocupe o lugar vazio e conte com os irmãos.</p>
+			<h5 style="margin: 10px 0 4px; font-size: 12.5px; font-weight: 800;">Quebrei a penitência. Pequei?</h5>
+			<p style="margin: 0 0 4px;">Não. Penitência é oferta, não lei: dormir no chão, ficar sem doce, ficar sem redes na quinta são renúncias que nós escolhemos oferecer por amor, pelas almas jovens. Se um dia você falhar, isso não é matéria de pecado. Não precisa deixar de comungar nem levar para a confissão como pecado grave. Só recomece.</p>
+			<p style="margin: 0 0 4px;">Pecado grave precisa de três coisas: matéria grave (algo sério contra os mandamentos), pleno conhecimento (saber que é grave) e consentimento (escolher livremente). Comer um chocolate ou abrir o Instagram numa quinta não é matéria grave. Só quem tem consciência de pecado grave deve se confessar antes de comungar; a própria Eucaristia perdoa os pecados veniais e nos fortalece contra o pecado. Deixar de comungar por ter quebrado uma penitência é perder um remédio por causa de algo que nem é doença grave.</p>
+			<p style="margin: 0 0 4px;">Proposta não é preceito: as 5 Pedrinhas, no ritmo que a Obra propõe, são propostas do nosso estilo de vida — falhar não é pecado. Já são obrigação para todo católico: missa aos domingos e dias santos; confissão ao menos uma vez por ano e comunhão na Páscoa; jejum e abstinência nos dias marcados pela Igreja.</p>
+			<p style="margin: 0 0 4px;">Então tanto faz? Não: é caminho de amor. Quem caminha com Deus cai e levanta. Falhou? Ofereça a falha, peça a graça e recomece amanhã. Escrúpulo não vem de Deus.</p>
+			<h5 style="margin: 10px 0 4px; font-size: 12.5px; font-weight: 800;">Penitências do Termo de Compromisso Geração Radical 2026/2027</h5>
+			<p style="margin: 0 0 4px;">Toda primeira sexta-feira do mês, dormir no chão (usando cobertor ou colchonete); tomar refrigerante e comer doces somente nas festas e solenidades da Igreja; renunciar a chocolates, ofertando cada chocolate/bombom recebido a uma criança pobre; às quintas-feiras, não usar Instagram, Facebook, YouTube, TikTok e jogos on-line, dando a centralidade deste dia a Jesus.</p>
+			<h5 style="margin: 10px 0 4px; font-size: 12.5px; font-weight: 800;">Alertas das penitências</h5>
+			<p style="margin: 0 0 6px;">Lembretezinhos amigáveis no aparelho. Com o app totalmente fechado, o navegador pode não disparar — ao abrir o app, o aviso do dia aparece aqui.</p>
+			<div ng-repeat="a in alertasHoje" style="background:#FFEDD5;border:1px solid #FB923C;border-radius:10px;padding:8px 10px;margin:0 0 6px;"><b>{{a.titulo}}</b><br>{{a.corpo}}</div>
+			<label style="display:block;margin:4px 0;"><input type="checkbox" ng-model="alertasConfig.quinta" ng-change="salvarAlertas()"> Quinta sem rede social (quinta, 7h)</label>
+			<label style="display:block;margin:4px 0;"><input type="checkbox" ng-model="alertasConfig.primeiraSexta" ng-change="salvarAlertas()"> Dormir no chão (1ª sexta do mês, 19h)</label>
+			<label style="display:block;margin:4px 0;"><input type="checkbox" ng-model="alertasConfig.festa" ng-change="salvarAlertas()"> Festa/Solenidade: doce e refrigerante liberados (8h)</label>
+			<p style="margin: 8px 0 0; font-size: 10.5px; color: #9A3412;">Fontes: Guia da Penitência 2026/2027, "Quebrei a penitência. Pequei?" e as penitências do Termo de Compromisso Geração Radical 2026/2027 — Jovens Sarados, Missão Itanhandu (material interno para os servos). Dúvidas? Fale com os coordenadores ou com seu diretor espiritual.</p>
 		</div>
 
 		<!-- BARRA DE BUSCA RÁPIDA -->

@@ -1,0 +1,129 @@
+{
+  "rules": {
+    "$other": {
+      ".read": false,
+      ".write": false
+    },
+    ".read": false,
+    ".write": false,
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "!newData.exists() || newData.isBoolean()",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+      }
+    },
+    "calendario": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+    "chat": {
+      "$msg": {
+        ".validate": "!newData.exists() || root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['texto','uid']) && newData.child('uid').val() === auth.uid)",
+        ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid || root.child('admins').child(auth.uid).val() === true)"
+      },
+      ".read": "auth != null"
+    },
+    "contato": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$id": {
+        ".write": "auth != null && (!data.exists() || root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "!newData.exists() || root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['mensagem','uid']) && newData.child('uid').val() === auth.uid)"
+      }
+    },
+    "feed": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+    "formacoes": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+    "guia_catequetico": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+    "membros": {
+      "$uid": {
+        "$other": {
+          ".validate": true
+        },
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "!newData.exists() || (newData.hasChildren(['email']) && !newData.hasChild('senha') && !newData.hasChild('password'))",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (auth.uid === $uid && (!data.exists() || (newData.child('role').val() === data.child('role').val() && newData.child('isAdmin').val() === data.child('isAdmin').val()))))",
+        "password": {
+          ".validate": false
+        },
+        "senha": {
+          ".validate": false
+        }
+      },
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+    "missoes": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+    "musicas": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+    "pedidosOracao": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid || root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "!newData.exists() || root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['texto','uid']) && newData.child('uid').val() === auth.uid)",
+        "rezaram": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.isBoolean()"
+          }
+        }
+      }
+    },
+    "quem_somos": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+    "sync_instagram": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+    "comentarios_musicas": {
+      ".read": "auth != null",
+      "$musica": {
+        "$id": {
+          ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid || root.child('admins').child(auth.uid).val() === true)",
+          ".validate": "!newData.exists() || root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['texto','uid']) && newData.child('uid').val() === auth.uid)"
+        }
+      }
+    },
+    "quiz_ranking": {
+      ".read": true,
+      "$chave": {
+        ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid || root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "!newData.exists() || root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['uid','nivel','acertos']) && newData.child('uid').val() === auth.uid && newData.child('acertos').isNumber() && newData.child('acertos').val() >= 0 && newData.child('acertos').val() <= 10)"
+      }
+    },
+    "agenda_pessoal": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        "$id": {
+          ".validate": "!newData.exists() || (newData.hasChildren(['titulo','data','uid']) && newData.child('uid').val() === $uid)"
+        }
+      }
+    },
+    "testemunhos": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+    "testemunhos_pendentes": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$id": {
+        ".write": "auth != null && (!data.exists() || root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "!newData.exists() || root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['texto','uid']) && newData.child('uid').val() === auth.uid)"
+      }
+    }
+  }
+}
