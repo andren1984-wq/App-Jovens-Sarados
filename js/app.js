@@ -42,7 +42,7 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 				data: ['app.oracoes']
 			}
 		}, {
-			nome: 'Hoje na minha missão',
+			nome: 'Meu Dia',
 			'icone': 'ion-ios-calendar',
 			'desc': 'Seu dia: santo, eventos e agenda pessoal',
 			'acao': { 'type': '$state.go', data: ['app.hoje'] }
@@ -511,6 +511,31 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 		data: {
 			authenticate: false
 		}
+		}).state('app.oracoes', {
+		cache: false,
+		url: "/oracoes",
+		views: { 'mainContainerAppJs': { templateUrl: "templates/oracoes.html", controller: 'oracoesCtrl' } },
+		data: { authenticate: false }
+	}).state('app.hoje', {
+		cache: false,
+		url: "/hoje",
+		views: { 'mainContainerAppJs': { templateUrl: "templates/hoje.html", controller: 'hojeCtrl' } },
+		data: { authenticate: false }
+	}).state('app.terco', {
+		cache: false,
+		url: "/terco",
+		views: { 'mainContainerAppJs': { templateUrl: "templates/terco.html", controller: 'tercoCtrl' } },
+		data: { authenticate: false }
+	}).state('app.novenas', {
+		cache: false,
+		url: "/novenas",
+		views: { 'mainContainerAppJs': { templateUrl: "templates/novenas.html", controller: 'novenasCtrl' } },
+		data: { authenticate: false }
+	}).state('app.quiz', {
+		cache: false,
+		url: "/quiz",
+		views: { 'mainContainerAppJs': { templateUrl: "templates/quiz.html", controller: 'quizCtrl' } },
+		data: { authenticate: false }
 	}).state('app.painelAdmin', {
 			url: "/painelAdmin",
 			views: {
