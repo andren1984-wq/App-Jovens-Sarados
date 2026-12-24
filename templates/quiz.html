@@ -23,7 +23,7 @@
 <div ng-if="etapa==='perguntas'">
   <p style="color:#64748B;">{{nivel.nome}} <span style="font-size:11px;color:#94A3B8;">({{nivel.dificuldade}})</span> • Pergunta {{indice+1}} de {{perguntas.length}}</p>
   <h4 style="line-height:1.5;">{{perguntas[indice].pergunta}}</h4>
-  <button class="button button-block button-outline" style="text-align:left;white-space:normal;height:auto;padding:12px;"
+  <button class="button button-block button-outline button-positive" style="text-align:left;color:#101650;background:#fff;white-space:normal;height:auto;padding:12px;"
     ng-repeat="op in perguntas[indice].opcoes" ng-click="responder($index)" ng-disabled="feedback">{{$index+1}}. {{op}}</button>
   <div ng-if="feedback" style="text-align:center;margin-top:12px;">
     <p ng-style="{color: feedback.acertou ? '#16A34A' : '#B45309'}" style="font-weight:bold;">{{feedback.mensagem}}</p>
@@ -44,7 +44,7 @@
   <h4 style="color:#101650;">🏆 Ranking {{nivel ? '— ' + nivel.nome : ''}} <span ng-if="nivel" style="font-size:11px;color:#94A3B8;">({{nivel.dificuldade}})</span></h4>
   <div style="margin-bottom:10px;">
     <button class="button button-small" ng-repeat="n in niveis" ng-click="verRankingNivel(n)"
-      ng-class="{'button-positive': nivel && nivel.id===n.id, 'button-outline': !nivel || nivel.id!==n.id}"
+      ng-class="{'button-positive': nivel && nivel.id===n.id, 'button-outline button-positive': !nivel || nivel.id!==n.id}"
       style="margin:0 4px 4px 0;">{{n.nome}} <span style="font-size:10px;opacity:.75;">({{n.dificuldade}})</span></button>
   </div>
   <p ng-if="erroRanking" style="color:#B45309;">{{erroRanking}}</p>

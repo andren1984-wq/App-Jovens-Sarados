@@ -28,7 +28,7 @@
     <b>{{i.titulo}}</b>
     <div style="color:#64748B;font-size:12px;">{{i.data}}<span ng-if="i.horario"> às {{i.horario}}</span><span ng-if="i.local"> • {{i.local}}</span></div>
     <p ng-if="i.nota" style="font-size:13px;">{{i.nota}}</p>
-    <button class="button button-small button-outline" ng-click="editar(i)">Editar</button>
+    <button class="button button-small button-outline button-positive" ng-click="editar(i)">Editar</button>
     <button class="button button-small button-assertive" ng-click="apagar(i)">Apagar</button>
   </div>
   <div class="card" style="padding:14px;">
