@@ -90,18 +90,11 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 				data: ['app.tvSarados']
 			}
 		}, {
-			nome: 'Diário Bíblico',
+			nome: 'Lectio',
 			'icone': 'ion-android-textsms',
 			'acao': {
 				'type': '$state.go',
 				data: ['app.diarioBiblico']
-			}
-		}, {
-			nome: 'Missões',
-			'icone': 'ion-android-pin',
-			'acao': {
-				'type': '$state.go',
-				data: ['app.missoes']
 			}
 		}, {
 			nome: 'Músicas',
@@ -1172,7 +1165,7 @@ angular.module('starter', ['ionic', 'starter.controllers', 'starter.services', '
 
 			// Rotas de evangelização e leitura pública (Frases dos Santos, Orações, Santo do Dia, Criação de Conta)
 			// O Painel Admin NÃO é rota aberta: exige sessão ativa.
-			var rotasAbertas = ['login', 'criarconta', 'app.editarConta', 'app.frasesSantos', 'app.frasesSantosDetalhe', 'app.santoDoDia', 'app.posts', 'app.canais', 'app.feed', 'app.calendario'];
+			var rotasAbertas = ['login', 'criarconta', 'app.editarConta', 'app.frasesSantos', 'app.frasesSantosDetalhe', 'app.santoDoDia', 'app.posts', 'app.canais', 'app.feed', 'app.calendario', 'app.oracoes', 'app.hoje', 'app.terco', 'app.novenas', 'app.quiz', 'app.missoes', 'app.musicas', 'app.tvSarados', 'app.liturgiaDiaria', 'app.quemSomos', 'app.contato', 'app.diarioBiblico'];
 			if (!isCadastrado && rotasAbertas.indexOf(toState.name) === -1) {
 				event.preventDefault();
 				$state.go('login');
