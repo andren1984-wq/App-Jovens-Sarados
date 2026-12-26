@@ -542,6 +542,30 @@
 
 		</div>
 	
+		<!-- IMPORTAR INSTAGRAM PARA O FEED (só admin) -->
+		<div ng-if="autenticado" style="margin: 18px 14px 0; background: #FFFFFF; border: 1.5px solid #FBCFE8; border-radius: 14px; padding: 16px; color: #1E293B;">
+			<h3 style="margin:0 0 4px; font-size:15px; color:#101650; font-family:'Montserrat',sans-serif;">📸 Importar do Instagram para o feed</h3>
+			<p style="margin:0 0 12px; font-size:12.5px; color:#475569;">Cole o link compartilhado do post ou Reels. O app busca a imagem e a legenda; confira o texto (pode vir cortado) antes de publicar.</p>
+			<label style="display:block; font-size:11px; font-weight:800; color:#101650; margin-bottom:4px;">DE QUAL CONTA É?</label>
+			<select ng-model="importarInsta.origem" ng-options="o for o in origensInstagram" style="width:100%; border:1.5px solid #CBD5E1; border-radius:10px; padding:10px 12px; font-size:13.5px; background:#F8FAFC; color:#1E293B; box-sizing:border-box; margin-bottom:10px;"></select>
+			<label style="display:block; font-size:11px; font-weight:800; color:#101650; margin-bottom:4px;">LINK DO POST OU REELS</label>
+			<input type="url" ng-model="importarInsta.link" placeholder="https://www.instagram.com/p/..." style="width:100%; border:1.5px solid #CBD5E1; border-radius:10px; padding:10px 12px; font-size:13.5px; background:#F8FAFC; color:#1E293B; box-sizing:border-box; margin-bottom:10px;">
+			<button type="button" ng-click="buscarPostInstagram()" ng-disabled="importarInstaBuscando" style="background:linear-gradient(135deg,#E1306C,#833AB4); color:#FFFFFF; border:none; padding:11px 18px; border-radius:12px; font-family:'Montserrat',sans-serif; font-size:12px; font-weight:800; cursor:pointer; text-transform:uppercase;">
+				{{importarInstaBuscando ? 'Buscando...' : 'Buscar imagem e legenda'}}
+			</button>
+			<p ng-if="importarInstaStatus" style="margin:10px 0 0; font-size:12.5px; color:#334155; font-weight:600;">{{importarInstaStatus}}</p>
+			<div ng-if="importarInsta.imagem" style="margin-top:12px;">
+				<img ng-src="{{importarInsta.imagem}}" alt="Imagem do post" style="width:100%; max-height:320px; object-fit:cover; border-radius:12px; border:1px solid #E2E8F0;">
+				<label style="display:block; font-size:11px; font-weight:800; color:#101650; margin:12px 0 4px;">TÍTULO</label>
+				<input type="text" ng-model="importarInsta.titulo" style="width:100%; border:1.5px solid #CBD5E1; border-radius:10px; padding:10px 12px; font-size:13.5px; background:#FFFFFF; color:#1E293B; box-sizing:border-box;">
+				<label style="display:block; font-size:11px; font-weight:800; color:#101650; margin:12px 0 4px;">LEGENDA / DESCRIÇÃO (pode editar)</label>
+				<textarea ng-model="importarInsta.descricao" rows="6" placeholder="Se a legenda não vier ou vier cortada, escreva ou cole aqui." style="width:100%; border:1.5px solid #CBD5E1; border-radius:10px; padding:10px 12px; font-size:13.5px; background:#FFFFFF; color:#1E293B; box-sizing:border-box;"></textarea>
+				<button type="button" ng-click="publicarPostInstagram()" style="margin-top:12px; background:#003CFF; color:#FFFFFF; border:none; padding:12px 20px; border-radius:12px; font-family:'Montserrat',sans-serif; font-size:12px; font-weight:800; cursor:pointer; text-transform:uppercase;">
+					Publicar no feed
+				</button>
+			</div>
+		</div>
+
 		<!-- CAIXA DE ENTRADA — CONTATO -->
 		<div style="margin: 18px 14px 28px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px; padding: 14px;">
 			<div style="display:flex; justify-content:space-between; align-items:center;">

@@ -5584,6 +5584,109 @@ angular.module('starter.controllers')
 		});
 	};
 
+	// Importar post/Reels do Instagram para o feed (só Painel Admin)
+	$scope.origensInstagram = [
+		'Jovens Sarados (principal)', 'Homens', 'Mulheres', 'Servas da Alegria',
+		'Missionários', 'Famílias', 'Músicos'
+	];
+	$scope.importarInsta = { origem: 'Jovens Sarados (principal)', link: '', titulo: '', descricao: '', imagem: '' };
+	$scope.importarInstaStatus = '';
+	$scope.importarInstaBuscando = false;
+
+	function codigoInstagram(url) {
+		var m = (url || '').match(/instagram\.com\/(?:[^\/]+\/)?(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i);
+		return m ? m[1] : null;
+	}
+	function limparLegendaInstagram(desc) {
+		if (!desc) return '';
+		var m = desc.match(/[“"]([\s\S]*)[”"]\.?\s*$/);
+		var texto = m ? m[1] : desc.replace(/^[^:]*:\s*/, '');
+		return texto.replace(/\s*\(\?\)\s*$/, '').trim();
+	}
+
+	$scope.buscarPostInstagram = function() {
+		var link = ($scope.importarInsta.link || '').trim();
+		if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
+		var code = codigoInstagram(link);
+		if (!code) {
+			$scope.importarInstaStatus = 'Cole o link de um post ou Reels do Instagram (instagram.com/p/... ou /reel/...).';
+			return;
+		}
+		$scope.importarInsta.link = 'https://www.instagram.com/p/' + code + '/';
+		// Imagem pública do post: URL estável que redireciona para a foto/capa atual.
+		$scope.importarInsta.imagem = 'https://www.instagram.com/p/' + code + '/media/?size=l';
+		if (!$scope.importarInsta.titulo) {
+			$scope.importarInsta.titulo = 'Post oficial: ' + $scope.importarInsta.origem;
+		}
+		$scope.importarInstaBuscando = true;
+		$scope.importarInstaStatus = 'Buscando imagem e legenda...';
+		fetch('https://api.microlink.io?url=' + encodeURIComponent($scope.importarInsta.link))
+			.then(function(res) { return res.json(); })
+			.then(function(resp) {
+				var data = resp && resp.data ? resp.data : null;
+				$scope.$applyAsync(function() {
+					$scope.importarInstaBuscando = false;
+					if (data && data.description) {
+						var legenda = limparLegendaInstagram(data.description);
+						if (legenda) $scope.importarInsta.descricao = legenda;
+					}
+					$scope.importarInstaStatus = $scope.importarInsta.descricao
+						? 'Imagem e legenda carregadas. Confira o texto (pode vir cortado) e toque em Publicar no feed.'
+						: 'Imagem carregada. A legenda não veio: escreva ou cole o texto no campo abaixo e toque em Publicar no feed.';
+				});
+			})
+			.catch(function() {
+				$scope.$applyAsync(function() {
+					$scope.importarInstaBuscando = false;
+					$scope.importarInstaStatus = 'Imagem carregada. Não consegui ler a legenda agora: escreva ou cole o texto no campo abaixo e toque em Publicar no feed.';
+				});
+			});
+	};
+
+	$scope.publicarPostInstagram = function() {
+		var f = $scope.importarInsta;
+		var code = codigoInstagram(f.link);
+		if (!code) {
+			$scope.importarInstaStatus = 'Primeiro cole o link e toque em Buscar imagem e legenda.';
+			return;
+		}
+		var titulo = (f.titulo || '').trim() || ('Post oficial: ' + f.origem);
+		var tag = 'Instagram • ' + f.origem;
+		var payload = {
+			feedType: 'post',
+			feedData: {
+				titleTag: '<i class="icon ion-social-instagram" style="color: #E1306C; font-size: 18px; vertical-align: middle; margin-right: 6px;"></i><span style="color: #E1306C; font-weight: 800;">' + tag + '</span> • Post Oficial',
+				title: titulo,
+				postImagem: f.imagem || ('https://www.instagram.com/p/' + code + '/media/?size=l'),
+				text: (f.descricao || '').trim(),
+				externalUrl: 'https://www.instagram.com/p/' + code + '/',
+				externalUrlButton: 'Ver o post no Instagram',
+				isYouTube: false,
+				videoId: null,
+				origemInstagram: f.origem
+			},
+			dateTime: Math.floor(Date.now() / 1000),
+			likes: 0
+		};
+		$scope.importarInstaStatus = 'Publicando no feed...';
+		$http.post('https://jovens-sarados-app-default-rtdb.firebaseio.com/feed.json', payload)
+			.then(function() {
+				$scope.importarInstaStatus = 'Publicado no feed de notícias para todo mundo.';
+				$scope.importarInsta = { origem: f.origem, link: '', titulo: '', descricao: '', imagem: '' };
+			})
+			.catch(function() {
+				// Sem gravar no servidor: guarda neste aparelho pelo mecanismo existente.
+				if (window.JS_FEED_MANAGER) {
+					window.JS_FEED_MANAGER.addNoticia({
+						titulo: titulo, descricao: payload.feedData.text,
+						imagem: payload.feedData.postImagem, link: payload.feedData.externalUrl,
+						tag: tag, tagColor: '#E1306C', tipo: 'instagram'
+					});
+				}
+				$scope.importarInstaStatus = 'Não consegui gravar no servidor agora; ficou salvo só neste aparelho. Tente de novo logado como admin.';
+			});
+	};
+
 	// Caixa de entrada do Contato (só admin lê — regras do RTDB)
 	$scope.mensagensContato = [];
 	$scope.carregarContato = function() {
